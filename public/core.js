@@ -1,0 +1,157 @@
+// Money Book core: helpers, sheets, toast, theme, cloud sync and install, shared by both pages.
+// Loaded before each page's own script. At call time it uses that page's KEY, SEED, snapshot, loadData and render,
+// and calls the page's dataChanged() (if it has one) whenever its data changes.
+const BOOK=document.documentElement.dataset.book==="salary"?"salary":"loans";
+const $=s=>document.querySelector(s);
+const today=()=>{const d=new Date();return new Date(d.getTime()-d.getTimezoneOffset()*6e4).toISOString().slice(0,10)};
+const num=n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:2});
+const fdate=(s)=>{if(!s)return"";const d=new Date(s+"T00:00:00");if(isNaN(d))return s;const o={day:"numeric",month:"short"};if(d.getFullYear()!==new Date().getFullYear())o.year="numeric";return d.toLocaleDateString("en-GB",o)};
+const key=n=>(n||"").trim().toLowerCase();
+function el(tag,attrs={},...kids){const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==="class")e.className=v;else if(k==="style")e.style.cssText=v;else if(k.startsWith("on"))e.addEventListener(k.slice(2),v);else if(v!=null)e.setAttribute(k,v)}for(const c of kids.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e}
+const ic=n=>svgIcon(n);
+/* Lucide icons (ISC licence), embedded so they always load */
+const ICONS={"check":"<path d=\"M20 6 9 17l-5-5\"/>","chevron-right":"<path d=\"m9 18 6-6-6-6\"/>","circle-check":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m9 12 2 2 4-4\"/>","download":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" x2=\"12\" y1=\"15\" y2=\"3\"/>","hand-coins":"<path d=\"M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17\"/><path d=\"m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9\"/><path d=\"m2 16 6 6\"/><circle cx=\"16\" cy=\"9\" r=\"2.9\"/><circle cx=\"6\" cy=\"5\" r=\"3\"/>","pencil":"<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\"/><path d=\"m15 5 4 4\"/>","phone":"<path d=\"M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z\"/>","plus":"<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>","search":"<circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/>","trash-2":"<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"/><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"/>","upload":"<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"17 8 12 3 7 8\"/><line x1=\"12\" x2=\"12\" y1=\"3\" y2=\"15\"/>","user-plus":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"19\" x2=\"19\" y1=\"8\" y2=\"14\"/><line x1=\"22\" x2=\"16\" y1=\"11\" y2=\"11\"/>","users":"<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>","x":"<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>","ban":"<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"m4.9 4.9 14.2 14.2\"/>","rotate-ccw":"<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>","log-out":"<path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\"/><polyline points=\"16 17 21 12 16 7\"/><line x1=\"21\" x2=\"9\" y1=\"12\" y2=\"12\"/>","cloud":"<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z\"/>","cloud-off":"<path d=\"m2 2 20 20\"/><path d=\"M5.782 5.782A7 7 0 0 0 9 19h8.5a4.5 4.5 0 0 0 1.307-.193\"/><path d=\"M21.532 16.5A4.5 4.5 0 0 0 17.5 10h-1.79A7.008 7.008 0 0 0 10 5.07\"/>","wallet":"<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\"/><path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\"/>","refresh-cw":"<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\"/><path d=\"M21 3v5h-5\"/><path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\"/><path d=\"M8 16H3v5\"/>","lock":"<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>","sun":"<circle cx=\"12\" cy=\"12\" r=\"4\"/><path d=\"M12 2v2\"/><path d=\"M12 20v2\"/><path d=\"m4.93 4.93 1.41 1.41\"/><path d=\"m17.66 17.66 1.41 1.41\"/><path d=\"M2 12h2\"/><path d=\"M20 12h2\"/><path d=\"m6.34 17.66-1.41 1.41\"/><path d=\"m19.07 4.93-1.41 1.41\"/>","moon":"<path d=\"M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z\"/>","settings":"<path d=\"M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z\"/><circle cx=\"12\" cy=\"12\" r=\"3\"/>","briefcase":"<path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\"/><rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\"/>","coins":"<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/><path d=\"m16.71 13.88.7.71-2.82 2.82\"/>","landmark":"<line x1=\"3\" x2=\"21\" y1=\"22\" y2=\"22\"/><line x1=\"6\" x2=\"6\" y1=\"18\" y2=\"11\"/><line x1=\"10\" x2=\"10\" y1=\"18\" y2=\"11\"/><line x1=\"14\" x2=\"14\" y1=\"18\" y2=\"11\"/><line x1=\"18\" x2=\"18\" y1=\"18\" y2=\"11\"/><polygon points=\"12 2 20 7 4 7\"/>"};
+function svgIcon(n){const s=document.createElementNS("http://www.w3.org/2000/svg","svg");
+  for(const[k,v]of Object.entries({xmlns:"http://www.w3.org/2000/svg",width:"24",height:"24",viewBox:"0 0 24 24",fill:"none",stroke:"currentColor","stroke-width":"2","stroke-linecap":"round","stroke-linejoin":"round",class:"lucide lucide-"+n,"aria-hidden":"true"}))s.setAttribute(k,v);
+  s.innerHTML=ICONS[n]||"";return s}
+function icons(){document.querySelectorAll("i[data-lucide]").forEach(i=>i.replaceWith(svgIcon(i.dataset.lucide)))}
+const reduceMotion=matchMedia("(prefers-reduced-motion: reduce)");
+function tween(node,from,to){
+  cancelAnimationFrame(node._raf);
+  if(reduceMotion.matches||from==null||from===to||document.hidden){node.textContent=num(to);return}
+  const t0=performance.now(),d=700;
+  const step=t=>{const k=Math.min(1,(t-t0)/d),e=1-Math.pow(1-k,3);node.textContent=num(k<1?Math.round(from+(to-from)*e):to);if(k<1)node._raf=requestAnimationFrame(step)};
+  node._raf=requestAnimationFrame(step);
+}
+
+/* ---------- storage ---------- */
+const newId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify(snapshot()))}catch{}}
+// writing the device copy is deferred to idle time so taps stay smooth; it's flushed if you leave the page
+const idle=window.requestIdleCallback?cb=>requestIdleCallback(cb,{timeout:500}):cb=>setTimeout(cb,200);
+let saveQueued=false;
+function saveSoon(){if(saveQueued)return;saveQueued=true;idle(()=>{if(saveQueued){saveQueued=false;saveLocal()}})}
+function flushSave(){if(saveQueued){saveQueued=false;saveLocal()}}
+addEventListener("pagehide",flushSave);
+document.addEventListener("visibilitychange",()=>{if(document.hidden)flushSave()});
+function persist(){if(window.dataChanged)dataChanged();saveSoon();SYNC.dirty=true;saveMeta();schedulePush()}
+
+/* ---------- cloud sync (Cloudflare) ---------- */
+const API=BOOK==="salary"?"/api/data?book=salary":"/api/data";
+const SYNC={version:0,dirty:false,busy:false,again:false,timer:null,mode:"cloud",email:""};
+function loadMeta(){try{const m=JSON.parse(localStorage.getItem(KEY+"-sync")||"{}");SYNC.version=m.version||0;SYNC.dirty=!!m.dirty}catch{}}
+function saveMeta(){try{localStorage.setItem(KEY+"-sync",JSON.stringify({version:SYNC.version,dirty:SYNC.dirty}))}catch{}}
+function setStatus(kind){
+  const box=$("#syncLine");box.className="sync";
+  const map={synced:["cloud","Saved to your account"],saving:["refresh-cw","Saving…"],
+    offline:["cloud-off","Offline · changes will sync when you're back online"],error:["cloud-off","Couldn't reach your storage · will retry"],
+    auth:["lock","Your sign-in expired"],local:["cloud-off","Saved on this device only"],loading:["refresh-cw","Loading your "+BOOK+"…"]};
+  const[icon,text]=map[kind]||map.synced;
+  if(kind==="synced")box.classList.add("ok");if(kind==="auth"||kind==="error")box.classList.add("warn");
+  box.replaceChildren(...[svgIcon(icon),text,kind==="auth"?el("button",{type:"button",onclick:()=>{location.href=location.pathname+"?fresh="+Date.now()}},"Sign in again"):null].filter(Boolean));
+  $("#bSignOut").hidden=SYNC.mode!=="cloud";
+  $("#setDot").hidden=!(kind==="auth"||kind==="error");
+}
+async function api(method,body){
+  const res=await fetch(API,{method,credentials:"same-origin",redirect:"manual",cache:"no-store",
+    headers:body?{"content-type":"application/json"}:{},body:body?JSON.stringify(body):undefined});
+  if(res.type==="opaqueredirect"||res.status===401||res.status===403)throw{code:"auth"};
+  if(!(res.headers.get("content-type")||"").includes("json"))throw{code:"noapi"};
+  return res;
+}
+function handleErr(e){
+  if(e&&e.code==="auth")setStatus("auth");
+  else if(e&&e.code==="noapi"){SYNC.mode="local";setStatus("local")}
+  else setStatus(navigator.onLine?"error":"offline");
+}
+function mergeSnap(remote,local){const out={};for(const k of new Set([...Object.keys(remote||{}),...Object.keys(local||{})]))out[k]={...(remote&&remote[k]||{}),...(local&&local[k]||{})};return out}
+function schedulePush(){if(SYNC.mode!=="cloud")return;setStatus("saving");clearTimeout(SYNC.timer);SYNC.timer=setTimeout(push,700)}
+async function push(){
+  if(SYNC.mode!=="cloud"||!SYNC.dirty)return;
+  if(SYNC.busy){SYNC.again=true;return}
+  SYNC.busy=true;setStatus("saving");
+  try{
+    const r=await api("PUT",{baseVersion:SYNC.version,data:snapshot()});
+    if(r.status===409){const j=await r.json();loadData(mergeSnap(j.data,snapshot()));SYNC.version=j.version;saveLocal();saveMeta();render();SYNC.again=true}
+    else if(!r.ok)throw{code:"error"};
+    else{const j=await r.json();SYNC.version=j.version;SYNC.dirty=false;saveMeta();setStatus("synced")}
+  }catch(e){handleErr(e)}
+  finally{SYNC.busy=false;if(SYNC.again){SYNC.again=false;push()}}
+}
+async function pull(){
+  if(SYNC.mode!=="cloud")return;
+  try{
+    const r=await api("GET");const j=await r.json();SYNC.email=j.email||"";
+    if(j.data&&!SYNC.dirty&&j.version===SYNC.version)return setStatus("synced");
+    if(j.data){
+      if(SYNC.dirty){loadData(mergeSnap(j.data,snapshot()));SYNC.version=j.version;saveLocal();saveMeta();render();await push()}
+      else{loadData(j.data);SYNC.version=j.version;saveLocal();saveMeta();render();setStatus("synced")}
+    }else{
+      SYNC.version=j.version||0;
+      if(Object.values(snapshot()).some(c=>Object.keys(c).length)){SYNC.dirty=true;saveMeta();await push()}else setStatus("synced");
+    }
+  }catch(e){handleErr(e)}
+}
+window.addEventListener("online",()=>{SYNC.dirty?push():pull()});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible")SYNC.dirty?push():pull()});
+
+/* ---------- sheets ---------- */
+function openSheet(d){clearTimeout(d._t);d.classList.remove("closing");if(!d.open)d.showModal()}
+function closeSheet(d){if(!d.open||d.classList.contains("closing"))return;
+  d.classList.add("closing");d._t=setTimeout(()=>{d.classList.remove("closing");d.close();rehomeToast(d)},reduceMotion.matches?0:210)}
+// keep a visible toast on screen when the sheet holding it closes
+function rehomeToast(d){const t=$("#toast");if(!d.contains(t))return;const on=t.matches(":popover-open")&&!t.classList.contains("out");
+  if(t.matches(":popover-open"))t.hidePopover();document.body.append(t);
+  if(on){t.style.animation="none";t.showPopover();requestAnimationFrame(()=>t.style.animation="")}}
+
+/* ---------- toast ---------- */
+let tt;
+function toast(msg,undo){const t=$("#toast");$("#toastMsg").textContent=msg;const u=$("#toastUndo");u.hidden=!undo;u.onclick=()=>{hideToast();undo()};
+  clearTimeout(tt);t.classList.remove("out");
+  const host=[...document.querySelectorAll("dialog[open]:not(.closing)")].pop()||document.body;
+  if(t.matches(":popover-open"))t.hidePopover();
+  if(t.parentNode!==host)host.append(t);
+  t.showPopover();
+  tt=setTimeout(hideToast,5000)}
+function hideToast(){const t=$("#toast");if(!t.matches(":popover-open")||t.classList.contains("out"))return;clearTimeout(tt);t.classList.add("out");tt=setTimeout(()=>{t.classList.remove("out");t.hidePopover()},200)}
+
+/* ---------- sheet wiring ---------- */
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("cancel",e=>{e.preventDefault();closeSheet(d)}));
+document.querySelectorAll("dialog>.sheet").forEach(sh=>{sh.tabIndex=-1;sh.autofocus=true});
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeSheet(b.closest("dialog")));
+document.querySelectorAll("dialog").forEach(d=>d.addEventListener("click",e=>{if(e.target===d)closeSheet(d)}));
+$("#bSet").onclick=()=>{openSheet($("#dSet"));icons()};
+
+/* ---------- theme (one setting for both pages) ---------- */
+const THEME_KEY="loan-book-v1-theme";
+const themeMetas=[...document.querySelectorAll('meta[name="theme-color"]')];
+function applyTheme(t){
+  if(t)document.documentElement.dataset.theme=t;else delete document.documentElement.dataset.theme;
+  themeMetas.forEach(m=>m.content=(t?t==="dark":m.media.includes("dark"))?"#0E0E10":"#EFEFEE");
+  for(const b of $("#themeSeg").children)b.setAttribute("aria-pressed",String(b.dataset.v===(t||"system")));
+}
+$("#themeSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  const t=b.dataset.v==="system"?null:b.dataset.v;try{t?localStorage.setItem(THEME_KEY,t):localStorage.removeItem(THEME_KEY)}catch{}applyTheme(t)});
+{let t=null;try{t=localStorage.getItem(THEME_KEY)}catch{}applyTheme(t)}
+
+/* ---------- start ---------- */
+// load this device's copy, draw it, then fetch the latest from your account
+function startBook(){
+  let saved=null;try{saved=localStorage.getItem(KEY)}catch{}
+  let data=null;try{data=saved&&JSON.parse(saved)}catch{}
+  loadData(data||SEED);loadMeta();
+  if(location.protocol==="file:")SYNC.mode="local";
+  icons();render();setStatus(SYNC.mode==="local"?"local":"loading");pull();
+}
+$("#bSignOut").addEventListener("click",()=>{try{for(const k of["salary-book-v1","salary-book-v1-sync","loan-book-v1","loan-book-v1-sync"])localStorage.removeItem(k)}catch{}});
+
+/* ---------- PWA ---------- */
+if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))}
+let installEvt=null;
+window.addEventListener("beforeinstallprompt",e=>{e.preventDefault();installEvt=e;$("#bInstall").hidden=false});
+$("#bInstall").onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;$("#bInstall").hidden=true};
+window.addEventListener("appinstalled",()=>{$("#bInstall").hidden=true;toast("Money Book installed")});
+// iPhone has no install prompt: show a one-time hint in Safari
+(function(){const ios=/iphone|ipad|ipod/i.test(navigator.userAgent),standalone=navigator.standalone||matchMedia("(display-mode: standalone)").matches;
+  let seen=false;try{seen=localStorage.getItem("loan-book-v1-iosHint")}catch{}
+  if(ios&&!standalone&&!seen){setTimeout(()=>toast("To install: tap Share, then Add to Home Screen"),1500);try{localStorage.setItem("loan-book-v1-iosHint","1")}catch{}}})();

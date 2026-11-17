@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en" data-book="salary">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EFEFEE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)">
+<title>Money Book</title>
+<script>try{const t=localStorage.getItem("loan-book-v1-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money Book">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/app.css">
+<style>
+/* salary page extras on top of app.css: three stat cards, payments grouped by month, EPF breakdown in the sheet */
+.navrow{display:flex;justify-content:flex-end;align-items:center;gap:10px;flex-wrap:wrap}
+.navrow .seg{flex:none}
+#srcSeg{flex:none;max-width:100%;overflow-x:auto}
+#srcSeg button{white-space:nowrap}
+.stats.sal-stats{grid-template-columns:repeat(3,minmax(0,1fr))}
+.stat .val.plain{color:var(--fg)}
+.stat .val.fund{color:var(--green)}
+.lg{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:5px}
+.mgroup{display:flex;flex-direction:column;margin:0 -8px;padding:0 8px}
+.mh{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13.5px;color:var(--muted);padding:12px 0 6px;border-bottom:1px solid var(--line)}
+.mh b{color:var(--fg2);font-weight:600;font-size:14.5px}
+.srow{position:relative;display:flex;align-items:center;gap:12px;border:0;background:none;padding:11px 8px;margin:0 -8px;text-align:left;border-radius:14px;transition:transform .1s,background-color .15s}
+/* divider drawn inset so it stays straight against the rounded hover background */
+.srow+.srow::before{content:"";position:absolute;left:8px;right:8px;top:0;border-top:1px solid var(--line);transition:opacity .15s}
+.mgroup.enter,.srow.enter{animation:rowIn .3s var(--ease) both}
+.aic.usdt{background:color-mix(in srgb,var(--teal) 20%,transparent);color:var(--teal)}
+.aic.rs{background:var(--orange-soft);color:var(--orange)}
+.aa{text-align:right}
+.aa .sub{font-weight:400}
+.brk .hrow .k{color:var(--fg2)}
+.brk .neg{color:var(--red)}
+.brk .tot{font-weight:600}
+.rates3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chk{display:flex;align-items:center;gap:10px;font-size:14.5px;color:var(--fg2)}
+.chk input{width:20px;height:20px;accent-color:var(--orange);margin:0;flex:none}
+.f input[type="month"],.f input[type="date"]{min-height:46px}
+.chipbtn.rates{align-self:flex-start}
+/* EPF in the salary form: one line, tap to slide open the breakdown and rates */
+.epfbox{display:flex;flex-direction:column;border:1px solid var(--line2);border-radius:16px;overflow:hidden}
+.epfsum{display:flex;align-items:center;gap:10px;width:100%;border:0;background:none;padding:12px 14px;text-align:left}
+.epfsum .es-l{flex:1;min-width:0;display:flex;flex-direction:column}
+.epfsum .es-k{font-size:14.5px;color:var(--fg2)}
+.epfsum .es-s{font-size:12.5px;color:var(--muted)}
+.epfsum b{font-weight:600;white-space:nowrap}
+.epfsum svg.lucide{color:var(--muted);transition:transform .25s var(--ease)}
+.epfbox.open .epfsum svg.lucide{transform:rotate(90deg)}
+.epfmore{display:grid;grid-template-rows:0fr;transition:grid-template-rows .3s var(--ease)}
+.epfbox.open .epfmore{grid-template-rows:1fr}
+.epfmore-in{overflow:hidden;min-height:0;display:flex;flex-direction:column;gap:10px;padding:0 14px}
+.epfbox.open .epfmore-in{padding-bottom:14px}
+.epfmore .hist{border-radius:12px}
+.aic.hasimg{background:#fff;border:1px solid var(--line);overflow:hidden}
+.aic.hasimg img{width:100%;height:100%;object-fit:contain;display:block}
+/* workplaces: compact tiles side by side; a swipeable row on phones */
+#workList{display:flex;flex-wrap:wrap;gap:10px}
+.wtile{flex:1 1 260px;max-width:420px;min-width:0;display:flex;align-items:center;gap:12px;padding:12px 14px;border:1px solid var(--line2);border-radius:18px;background:var(--card);text-align:left;transition:transform .1s,background-color .15s}
+.wtile .wt{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}
+.wtile .s{font-size:13px;color:var(--muted)}
+.wtile .wm{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wtile .wm b{color:var(--fg);font-weight:600}
+.wtile:active{transform:scale(.98)}
+@media (hover:hover){.wtile:hover{background:var(--sunk)}}
+@media (max-width:640px){
+  #workList{flex-wrap:nowrap;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -16px;padding:0 16px 2px;scroll-padding:0 16px;scrollbar-width:none}
+  #workList::-webkit-scrollbar{display:none}
+  .wtile{flex:0 0 82%;scroll-snap-align:start}
+  .wtile:only-child{flex-basis:100%}
+}
+/* round company avatars */
+.aic.src,.logopick .aic.src{border-radius:50%}
+/* details sheets */
+.vbody{display:flex;flex-direction:column;gap:14px}
+.svh{min-width:0}
+.svt{display:flex;align-items:center;gap:8px;min-width:0}
+.svt h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.svt .pill{font-size:12px;padding:2px 9px;flex:none}
+.brk .fundc{color:var(--green)}
+#stFund{cursor:pointer}
+#stFund .lab::after{content:"  ›";color:var(--muted);font-weight:600}
+@media (hover:hover){.stats:not(.sal-stats) #stFund:hover,.sal-stats #stFund:hover{background:var(--sunk)}}
+#stFund:active{opacity:.85}
+/* EPF / ETF breakdown sheet */
+dialog.wide{max-width:760px}
+.epf-sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.epf-sum .es{background:var(--sunk);border-radius:14px;padding:10px 12px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.epf-sum .es span{font-size:12.5px;color:var(--muted)}
+.epf-sum .es b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.erow{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(5,minmax(0,1fr));gap:8px;align-items:center;padding:9px 0;font-size:14px;text-align:right;border-bottom:1px solid var(--line)}
+.erow .em{text-align:left;font-weight:500;display:flex;flex-direction:column}
+.erow .em small{font-size:12px;color:var(--muted);font-weight:400}
+.erow .es2{font-weight:600;color:var(--green)}
+.erow.ehead{font-size:12.5px;color:var(--muted);border:0;padding-bottom:0}
+.erow.ehead span{font-weight:400;color:var(--muted)}
+.egroup .mh{margin-top:8px}
+@media (max-width:600px){
+  .epf-sum{grid-template-columns:1fr 1fr}
+  .erow{grid-template-columns:auto auto auto minmax(0,1fr);grid-template-areas:"m m m s" "u e t .";column-gap:14px;row-gap:2px;text-align:left}
+  .erow .em{grid-area:m}.erow .es2{grid-area:s;text-align:right}.erow .eu{grid-area:u}.erow .ee{grid-area:e}.erow .et{grid-area:t}
+  .erow .eb,.erow.ehead{display:none}
+  .erow .eu,.erow .ee,.erow .et{font-size:12.5px;color:var(--muted)}
+  .erow .eu::before{content:"You "}.erow .ee::before{content:"Employer "}.erow .et::before{content:"ETF "}
+}
+/* desktop payments: fill the row with the breakdown columns */
+.shead,.scols{display:none}
+@media (min-width:900px){
+  .shead{display:flex;gap:12px;font-size:13.5px;color:var(--muted);padding:2px 0 6px}
+  .shead>span:first-child{flex:1;padding-left:48px}
+  .shead:has(+#list>.empty){display:none}
+  .scols{display:grid;grid-template-columns:100px 100px 100px 120px;gap:12px;text-align:right;font-size:14px;color:var(--fg2)}
+  .scols .neg{color:var(--red)}
+  .sth,.srow .aa{min-width:130px;text-align:right}
+  .srow{padding:9px 8px}
+  .srow .s .rcv{display:none}
+}
+.wrow .t{display:flex;align-items:center;gap:8px;min-width:0}
+.wrow .t span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wrow .pill{font-size:12px;padding:2px 9px;flex:none}
+.stats-brk .hrow .k{white-space:nowrap}
+.stats-brk .hrow .v{text-align:right}
+.two.keep{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr)}
+.logopick{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.logopick .aic{width:56px;height:56px;border-radius:16px;margin-right:4px}
+.logopick .aic svg.lucide{width:24px;height:24px}
+@media (hover:hover){.srow:hover{background:var(--sunk)}.srow:hover::before,.srow:hover+.srow::before{opacity:0}}
+.srow:active{transform:scale(.99)}
+@media (max-width:640px){
+  .stats.sal-stats{grid-template-columns:minmax(0,1fr)}
+  .navrow .tabs,.navrow .seg{flex:1 1 100%}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo"><svg width="44" height="44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7A256"/><stop offset="1" stop-color="#E2601C"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg)"/><ellipse cx="32" cy="46" rx="15" ry="5.5" fill="#fff" opacity=".45"/><ellipse cx="32" cy="40" rx="15" ry="5.5" fill="#fff" opacity=".72"/><ellipse cx="32" cy="34" rx="15" ry="5.5" fill="#fff"/><path d="M25.5 19.5 32 13l6.5 6.5M32 13v13" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div><h1>Money Book</h1><p id="countLine"></p></div></div>
+    <div class="top-actions">
+      <button class="btn" id="bSrc" type="button"><i data-lucide="briefcase"></i><span class="hide-sm">Sources</span></button>
+      <button class="btn dark hide-sm" id="bAdd" type="button"><i data-lucide="plus"></i>Add salary</button>
+      <button class="btn icon prof-btn" id="bSet" type="button" aria-label="Profile and settings" title="Profile"><span class="hdr-av" id="hdrAv">M</span><span class="dot" id="setDot" hidden></span></button>
+    </div>
+    <nav class="tabs" aria-label="Sections"><span class="ind"></span><a href="/" aria-current="page"><i data-lucide="wallet"></i>Salary</a><a href="/loans"><i data-lucide="hand-coins"></i>Loans</a></nav>
+  </header>
+  <div class="dock"><div class="dock-in">
+  <button class="btn" id="bSrc2" type="button"><i data-lucide="briefcase"></i>Sources</button>
+  <button class="btn dark" id="bAdd2" type="button"><i data-lucide="plus"></i>Add salary</button>
+</div></div>
+  <main class="page">
+  <div class="navrow">
+    <div class="seg" id="yearSeg" aria-label="Year"></div>
+  </div>
+
+  <div class="stats sal-stats" id="stats">
+    <section class="card stat" id="stUsdt"></section>
+    <section class="card stat" id="stRs"></section>
+    <section class="card stat tap" id="stFund"></section>
+  </div>
+
+  <section class="card" id="workCard" hidden>
+    <div class="ch"><div class="ct">Workplaces</div><span class="pill n" id="workCount"></span></div>
+    <div id="workList"></div>
+  </section>
+
+  <section class="card">
+    <div class="ch"><div class="ct">Payments</div><span class="pill n" id="payCount"></span></div>
+    <div class="toolbar"><div class="seg" id="srcSeg"></div></div>
+    <div class="shead"><span>Source</span><span class="scols"><span>Received</span><span>Basic</span><span>Your EPF</span><span>Employer + ETF</span></span><span class="sth">Take-home</span></div>
+    <div id="list"></div>
+  </section>
+  </main>
+</div>
+
+
+<!-- Add / edit salary -->
+<dialog id="dEnt"><form class="sheet" id="fEnt" novalidate>
+  <div class="sh"><h2 id="entTitle">Add salary</h2><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <label class="f"><span>From</span><select id="eSrc"></select></label>
+  <div class="two">
+    <label class="f"><span>For month</span><input id="eMonth" type="month"></label>
+    <label class="f"><span>Received on</span><input id="eDate" type="date"></label>
+  </div>
+  <label class="f"><span id="eAmtLab">Amount</span><input id="eAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0"></label>
+  <div id="eEpf" class="epfbox" hidden>
+    <button type="button" class="epfsum" id="eSum" aria-expanded="false" aria-controls="eMore">
+      <span class="es-l"><span class="es-k">Take-home</span><span class="es-s" id="eSumSub"></span></span>
+      <b id="eSumNet"></b><i data-lucide="chevron-right"></i></button>
+    <div class="epfmore" id="eMore" inert><div class="epfmore-in">
+      <div class="hist brk" id="eBrk"></div>
+      <button type="button" class="chipbtn rates" id="eRatesBtn"><i data-lucide="pencil"></i><span id="eRatesTxt"></span></button>
+      <div class="rates3" id="eRates" hidden>
+        <label class="f"><span>Your EPF %</span><input id="rEmp" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+        <label class="f"><span>Employer %</span><input id="rEr" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+        <label class="f"><span>ETF %</span><input id="rEtf" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+      </div>
+    </div></div>
+  </div>
+  <label class="f"><span>Note</span><input id="eNote" placeholder="Optional, e.g. Nov 10 - Nov 30"></label>
+  <div class="err" id="eErr"></div>
+  <button class="btn dark wide" type="submit">Save</button>
+  <button class="danger" id="eDel" type="button" hidden><i data-lucide="trash-2"></i><span>Delete payment</span></button>
+</form></dialog>
+
+<!-- Payment details (edit opens on the pencil) -->
+<dialog id="dEntV"><div class="sheet">
+  <div class="sh"><div class="who" id="evWho"></div><div class="sh-acts"><button type="button" class="x" id="evEdit" aria-label="Edit payment" title="Edit"><i data-lucide="pencil"></i></button><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div></div>
+  <div id="evBody" class="vbody"></div>
+</div></dialog>
+
+<!-- Source details (edit opens on the pencil) -->
+<dialog id="dSrcV"><div class="sheet">
+  <div class="sh"><div class="who" id="svWho"></div><div class="sh-acts"><button type="button" class="x" id="svEdit" aria-label="Edit source" title="Edit"><i data-lucide="pencil"></i></button><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div></div>
+  <div class="hist brk stats-brk" id="svStats"></div>
+  <div class="hist brk stats-brk" id="svInfo"></div>
+</div></dialog>
+
+<!-- EPF / ETF breakdown -->
+<dialog id="dEpf" class="wide"><div class="sheet">
+  <div class="sh"><h2>EPF / ETF breakdown</h2><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <div class="epf-sum" id="epfSum"></div>
+  <div id="epfList"></div>
+</div></dialog>
+
+<!-- Sources list -->
+<dialog id="dSrcs"><div class="sheet">
+  <div class="sh"><h2>Sources</h2><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <div class="plist" id="srcList"></div>
+  <button class="btn dark wide" id="bNewSrc" type="button"><i data-lucide="plus"></i>New source</button>
+</div></dialog>
+
+<!-- Source edit -->
+<dialog id="dSrc"><form class="sheet" id="fSrc" novalidate>
+  <div class="sh"><h2 id="srcTitle">New source</h2><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <div class="hist brk stats-brk" id="sStats" hidden></div>
+  <label class="f"><span>Name</span><input id="sName" autocomplete="off" placeholder="Company or client"></label>
+  <div class="f"><span>Logo</span>
+    <div class="logopick"><div id="sLogoPrev"></div>
+      <button type="button" class="chipbtn" id="sLogoBtn"><i data-lucide="image"></i><span id="sLogoTxt">Upload</span></button>
+      <button type="button" class="chipbtn" id="sLogoDel" hidden><i data-lucide="x"></i>Remove</button></div>
+    <input type="file" id="sLogoIn" accept="image/*" hidden></div>
+  <div class="f"><span>Paid in</span>
+    <div class="seg" id="sCur"><button type="button" data-v="USDT" aria-pressed="false">USDT</button><button type="button" data-v="Rs" aria-pressed="true">Rupees</button></div></div>
+  <label class="f"><span id="sBaseLab">Default salary</span><input id="sBase" type="number" inputmode="decimal" min="0" step="any" placeholder="Optional · filled in when you add pay"></label>
+  <div class="two keep">
+    <label class="f"><span>Joined on</span><input id="sJoined" type="date"></label>
+    <label class="f"><span>Payday</span><input id="sPayDay" type="number" inputmode="numeric" min="1" max="31" step="1" placeholder="e.g. 25"></label>
+  </div>
+  <label class="chk" id="sEpfWrap"><input type="checkbox" id="sEpf">EPF / ETF is deducted</label>
+  <div id="sRatesWrap" style="display:flex;flex-direction:column;gap:10px">
+    <div class="rates3">
+      <label class="f"><span>Your EPF %</span><input id="sEmp" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+      <label class="f"><span>Employer %</span><input id="sEr" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+      <label class="f"><span>ETF %</span><input id="sEtf" type="number" inputmode="decimal" min="0" max="100" step="any"></label>
+    </div>
+    <p class="sub" style="margin:0">Used for new payments. Each payment keeps the rates it was saved with.</p>
+    <label class="chk" id="sApplyWrap"><input type="checkbox" id="sApply">Also apply to past payments</label>
+  </div>
+  <label class="chk"><input type="checkbox" id="sLeftChk">I've left</label>
+  <label class="f" id="sLeftWrap" hidden><span>Left on</span><input id="sLeft" type="date"></label>
+  <div class="err" id="sErr"></div>
+  <button class="btn dark wide" type="submit">Save</button>
+  <button class="danger" id="sDel" type="button" hidden><i data-lucide="trash-2"></i><span id="sDelTxt">Delete source</span></button>
+</form></dialog>
+
+<!-- Profile (settings live here) -->
+<dialog id="dSet" class="page-sheet"><div class="sheet">
+  <div class="sh"><h2>Profile</h2><div class="sh-acts"><button type="button" class="x" id="bInstall" hidden aria-label="Install app" title="Install app"><i data-lucide="download"></i></button><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div></div>
+  <div class="prof">
+    <div class="prof-av" id="acctAv">M</div>
+    <div class="prof-e" id="acctEmail">Your account</div>
+    <span class="sync" id="syncLine"></span>
+  </div>
+  <div class="prof-books" id="profBooks"></div>
+  <div class="grp"><div class="grp-t">Appearance</div>
+    <div class="seg" id="themeSeg"><button type="button" data-v="system">System</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+  <div class="grp"><div class="grp-t">Your data</div>
+    <div class="acct-g">
+      <button class="btn" id="bExport" type="button"><i data-lucide="download"></i>Export</button>
+      <button class="btn" id="bImport" type="button"><i data-lucide="upload"></i>Import</button>
+    </div></div>
+  <a class="btn signout wide" id="bSignOut" href="/cdn-cgi/access/logout" hidden><i data-lucide="log-out"></i>Sign out</a>
+</div></dialog>
+
+<div class="toast" id="toast" popover="manual"><span id="toastMsg"></span><button id="toastUndo" type="button" hidden>Undo</button></div>
+
+<script src="/core.js"></script>
+<script>
+const KEY="salary-book-v1";
+const SEED={sources:{},entries:{}};
+const DEF_RATES={emp:8,er:12,etf:3};
+const S={sources:new Map(),entries:new Map(),year:null,src:"all"};
+const r2=n=>Math.round(n*100)/100;
+const fmt=(c,n)=>(c==="USDT"?"USDT ":"Rs ")+num(n);
+const fmonth=m=>{const[y,mo]=(m||"").split("-").map(Number);if(!y||!mo)return m||"No month";return new Date(y,mo-1,1).toLocaleDateString("en-GB",{month:"short",year:"numeric"})};
+const nextMonth=m=>{const[y,mo]=m.split("-").map(Number);const d=new Date(y,mo,1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")};
+
+/* ---------- storage ---------- */
+const snapshot=()=>({sources:Object.fromEntries(S.sources),entries:Object.fromEntries(S.entries)});
+function loadData(o){S.sources=new Map(Object.entries(o.sources||{}));S.entries=new Map(Object.entries(o.entries||{}))}
+
+/* ---------- maths ---------- */
+const isEpf=s=>!!(s&&s.epf&&s.cur==="Rs");
+// EPF and ETF are worked out on the basic salary; you take home basic minus your EPF share.
+function split(amount,rates){
+  const a=+amount||0,emp=r2(a*rates.emp/100),er=r2(a*rates.er/100),etf=r2(a*rates.etf/100);
+  return{emp,er,etf,net:r2(a-emp)};
+}
+function computed(){
+  const out=[];
+  for(const[id,e]of S.entries){
+    const s=S.sources.get(e.sourceId),cur=s?.cur||"Rs",epf=isEpf(s);
+    const rates=epf?(e.rates||s.rates||DEF_RATES):null;
+    const x=epf?split(e.amount,rates):{emp:0,er:0,etf:0,net:+e.amount||0};
+    out.push({id,...e,cur,epf,rates,...x,src:s?.name||"Unknown source",logo:s?.logo||null,logoV:s?.logoV||0});
+  }
+  return out.sort((a,b)=>(b.month||"").localeCompare(a.month||"")||a.src.localeCompare(b.src));
+}
+const years=all=>[...new Set(all.map(e=>(e.month||"").slice(0,4)).filter(Boolean))].sort().reverse();
+const inYear=e=>S.year==="all"||(e.month||"").startsWith(S.year);
+
+/* ---------- stat cards ---------- */
+function stat(target,{lab,prefix,cls,val,pill,parts,meta}){
+  let b=target._b;
+  if(!b){
+    b=target._b={pill:el("span",{class:"pill n"}),pre:el("small"),num:el("span"),val:el("div",{class:"val "+cls}),stack:el("div",{class:"stack"}),meta:el("div",{class:"meta"}),v:null};
+    b.val.append(b.pre,b.num);
+    target.replaceChildren(el("div",{class:"top2"},el("span",{class:"lab"},lab),b.pill),b.val,b.stack,b.meta);
+  }
+  b.pre.textContent=prefix;b.pill.textContent=pill||"";b.pill.hidden=!pill;
+  b.stack.hidden=!parts;
+  if(parts){const k=parts.map(p=>p[1]).join();if(b.stack._k!==k){b.stack._k=k;b.stack.replaceChildren(...parts.map(([,c])=>el("span",{style:`background:var(--${c})`})))}
+    parts.forEach(([v],i)=>{const sp=b.stack.children[i];sp.hidden=!(v>0);sp.style.flexGrow=v})}
+  tween(b.num,b.v,val);b.v=val;b.meta.replaceChildren(...meta);
+}
+const sum=(xs,f)=>r2(xs.reduce((s,x)=>s+(+f(x)||0),0));
+const dot=c=>el("i",{class:"lg",style:`background:var(--${c})`});
+function renderStats(all){
+  const ys=all.filter(inYear),srcs=[...S.sources.values()];
+  const hasUsdt=srcs.some(s=>s.cur==="USDT"),hasRs=srcs.some(s=>s.cur==="Rs"),hasEpf=srcs.some(isEpf);
+  $("#stUsdt").hidden=!hasUsdt;$("#stRs").hidden=!hasRs;$("#stFund").hidden=!hasEpf;$("#stats").hidden=!(hasUsdt||hasRs);
+  const period=S.year==="all"?"all time":S.year;
+  if(hasUsdt){
+    const u=ys.filter(e=>e.cur==="USDT"),tot=sum(u,e=>e.amount),months=new Set(u.map(e=>e.month)).size;
+    const last=u.reduce((m,e)=>e.date&&(!m||e.date>m)?e.date:m,null);
+    stat($("#stUsdt"),{lab:"USDT received",prefix:"USDT",cls:"plain",val:tot,pill:period,
+      meta:[`${u.length} payment${u.length===1?"":"s"}`,...(months?[" · ",el("span",{class:"nw"},`${fmt("USDT",Math.round(tot/months))} a month`)]:[]),...(last?[" · ",el("span",{class:"nw"},`last ${fdate(last)}`)]:[])]});
+  }
+  if(hasRs){
+    const r=ys.filter(e=>e.cur==="Rs"),net=sum(r,e=>e.net),basic=sum(r,e=>e.amount),emp=sum(r,e=>e.emp);
+    stat($("#stRs"),{lab:"Rupees take-home",prefix:"Rs",cls:"plain",val:net,pill:period,
+      meta:[el("span",{class:"nw"},`${fmt("Rs",basic)} basic`),...(emp?[" · ",el("span",{class:"nw"},`${fmt("Rs",emp)} to EPF`)]:[])]});
+  }
+  if(hasEpf){
+    const r=ys.filter(e=>e.epf),emp=sum(r,e=>e.emp),er=sum(r,e=>e.er),etf=sum(r,e=>e.etf);
+    stat($("#stFund"),{lab:"EPF + ETF built",prefix:"Rs",cls:"fund",val:r2(emp+er+etf),pill:period,
+      parts:emp+er+etf?[[emp,"teal"],[er,"orange"],[etf,"yellow"]]:[[1,"sunk"]],
+      meta:[el("span",{class:"nw"},dot("teal"),`You ${num(emp)}`)," · ",el("span",{class:"nw"},dot("orange"),`Employer ${num(er)}`)," · ",el("span",{class:"nw"},dot("yellow"),`ETF ${num(etf)}`)]});
+  }
+}
+
+/* ---------- list ---------- */
+function segButtons(box,items,current){
+  const sig=JSON.stringify(items);
+  if(box._sig!==sig){box._sig=sig;box.replaceChildren(...items.map(([v,t])=>el("button",{type:"button","data-v":v},t)))}
+  for(const b of box.children)b.setAttribute("aria-pressed",String(b.dataset.v===current));
+}
+function renderList(all){
+  const srcs=[...S.sources].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  if(S.src!=="all"&&!S.sources.has(S.src))S.src="all";
+  $("#srcSeg").hidden=srcs.length<2;
+  segButtons($("#srcSeg"),[["all","All"],...srcs.map(([id,s])=>[id,s.name])],S.src);
+  const shown=all.filter(e=>inYear(e)&&(S.src==="all"||e.sourceId===S.src));
+  $("#payCount").textContent=`${shown.length} payment${shown.length===1?"":"s"}`;
+  const list=$("#list");
+  if(!shown.length){rowCache.clear();grpCache.clear();return list.replaceChildren(el("div",{class:"empty"},S.sources.size?"No payments here yet. Tap Add salary to record one.":"Start by adding a source, like your company or a client, then record each month's pay."))}
+  const groups=new Map();for(const e of shown){if(!groups.has(e.month))groups.set(e.month,[]);groups.get(e.month).push(e)}
+  const seenG=new Set(),seenR=new Set();
+  const gnodes=[...groups].map(([m,es])=>{
+    seenG.add(m);
+    let g=grpCache.get(m);const fresh=!g;
+    if(fresh){g={node:el("div",{class:"mgroup"},el("div",{class:"mh"})),h:""};grpCache.set(m,g);enter(g.node)}
+    const tot={};for(const e of es)tot[e.cur]=r2((tot[e.cur]||0)+e.net);
+    const totTxt=Object.entries(tot).sort().reverse().map(([c,v])=>fmt(c,v)).join(" · ");
+    if(g.h!==totTxt){g.h=totTxt;g.node.firstElementChild.replaceChildren(el("b",{},fmonth(m)),el("span",{},totTxt))}
+    const rnodes=es.map(e=>{
+      seenR.add(e.id);
+      const sig=JSON.stringify([e.src,e.cur,e.net,e.amount,e.epf,e.rates,e.date,e.note,e.logoV]),c=rowCache.get(e.id);
+      if(c&&c.sig===sig)return c.node;
+      const n=buildSrow(e);rowCache.set(e.id,{sig,node:n});if(!c&&!fresh)enter(n);return n;
+    });
+    reconcile(g.node,rnodes,1);
+    return g.node;
+  });
+  for(const k of [...grpCache.keys()])if(!seenG.has(k))grpCache.delete(k);
+  for(const k of [...rowCache.keys()])if(!seenR.has(k))rowCache.delete(k);
+  if(list.querySelector(":scope>.empty"))list.replaceChildren();
+  reconcile(list,gnodes,0);
+  listDrawn=true;
+}
+const rowCache=new Map(),grpCache=new Map();let listDrawn=false;
+// put nodes in order under parent (after the first `start` children), moving only what's out of place
+function reconcile(parent,nodes,start){
+  nodes.forEach((n,i)=>{const at=parent.children[i+start];if(at!==n)parent.insertBefore(n,at||null)});
+  while(parent.children.length>nodes.length+start)parent.lastElementChild.remove();
+}
+function enter(n){if(!listDrawn||reduceMotion.matches)return;n.classList.add("enter");n.addEventListener("animationend",()=>n.classList.remove("enter"),{once:true})}
+// a source's uploaded logo, or the USDT / bank icon when it has none
+const fdateY=d=>{const x=new Date(d+"T00:00:00");return isNaN(x)?d:x.toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"})};
+// calendar difference between two YYYY-MM-DD dates
+function span(a,b){
+  const A=new Date(a+"T00:00:00"),B=new Date(b+"T00:00:00");if(isNaN(A)||isNaN(B)||B<A)return null;
+  let y=B.getFullYear()-A.getFullYear(),m=B.getMonth()-A.getMonth(),d=B.getDate()-A.getDate();
+  if(d<0){m--;d+=new Date(B.getFullYear(),B.getMonth(),0).getDate()}
+  if(m<0){y--;m+=12}
+  return{y,m,d,days:Math.round((B-A)/864e5),months:y*12+m+(d>0?1:0)};
+}
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const fspan=sp=>!sp?"":[sp.y&&sp.y+" yr",sp.m&&sp.m+" mo",!sp.y&&!sp.m&&plural(sp.d,"day")].filter(Boolean).join(" ")||"Started today";
+const fspanLong=sp=>!sp?"":[[sp.y&&plural(sp.y,"year"),sp.m&&plural(sp.m,"month"),sp.d&&plural(sp.d,"day")].filter(Boolean).join(", ")||"Started today",el("div",{class:"sub"},plural(sp.days,"day"))];
+const tenure=s=>s&&s.joined?span(s.joined,s.left||today()):null;
+const tenureShort=s=>{const sp=tenure(s),d=sp?el("span",{class:"nw"},fspan(sp)):null;
+  return !s.joined?[s.left?"Left "+fdateY(s.left):"Add your joined date"]:s.left?[`${fmonth(s.joined.slice(0,7))} – ${fmonth(s.left.slice(0,7))} · `,d]:[`Since ${fmonth(s.joined.slice(0,7))} · `,d]};
+const tenureLine=s=>!s.joined?(s.left?"Left "+fdateY(s.left):"Add your joined date"):s.left?`${fdateY(s.joined)} – ${fdateY(s.left)} · ${fspan(tenure(s))}`:`Since ${fdateY(s.joined)} · ${fspan(tenure(s))}`;
+// payday in a given month, clamped to the month's length
+function payDate(month,day){const[y,m]=month.split("-").map(Number);const last=new Date(y,m,0).getDate();return`${month}-${String(Math.min(day,last)).padStart(2,"0")}`}
+// days a payment came after payday (negative = early); a payday late in the month can spill into the next one
+function payDelay(date,day){
+  const days=(a,b)=>Math.round((new Date(a)-new Date(b))/864e5);
+  let diff=days(date,payDate(date.slice(0,7),day));
+  if(diff<-15){const[y,m]=date.split("-").map(Number),pm=new Date(y,m-2,1);diff=days(date,payDate(pm.getFullYear()+"-"+String(pm.getMonth()+1).padStart(2,"0"),day))}
+  return diff;
+}
+function srcStats(id,all){
+  const es=all.filter(e=>e.sourceId===id),s=S.sources.get(id),months=new Set(es.map(e=>e.month)).size,net=sum(es,e=>e.net);
+  // how late each payment came after payday; a payday late in the month can spill into the next one
+  let timed=0,onTime=0,lateDays=0;
+  if(s?.payDay)for(const e of es){if(!e.date)continue;const diff=payDelay(e.date,s.payDay);timed++;if(diff<=0)onTime++;else lateDays+=diff}
+  return{n:es.length,months,net,avg:months?Math.round(net/months):0,cur:s?.cur||"Rs",tn:tenure(s),timed,onTime,avgLate:timed>onTime?Math.round(lateDays/(timed-onTime)):0,
+    emp:sum(es,e=>e.emp),er:sum(es,e=>e.er),etf:sum(es,e=>e.etf)};
+}
+function srcIcon(s){return s&&s.logo?el("div",{class:"aic src hasimg"},el("img",{src:s.logo,alt:"",decoding:"async"}))
+  :el("div",{class:"aic src "+(s&&s.cur==="USDT"?"usdt":"rs")},ic(s&&s.cur==="USDT"?"coins":"landmark"))}
+function renderWork(all){
+  const ss=[...S.sources].sort(([,a],[,b])=>(!!a.left-!!b.left)||(b.left||"").localeCompare(a.left||"")||(a.joined||"9").localeCompare(b.joined||"9")||a.name.localeCompare(b.name));
+  $("#workCard").hidden=!ss.length;if(!ss.length)return;
+  const cur=ss.filter(([,s])=>!s.left).length;
+  $("#workCount").textContent=cur?`${cur} current`:"None current";
+  const rowsData=ss.map(([id,s])=>{const st=srcStats(id,all);return[id,s.name,s.cur,s.logoV||0,!!s.logo,tenureLine(s),!!s.left,st.n,st.net]});
+  const sig=JSON.stringify(rowsData);if($("#workList")._sig===sig)return;$("#workList")._sig=sig;
+  $("#workList").replaceChildren(...ss.map(([id,s],i)=>{const[, , , , , line,left,n,net]=rowsData[i];
+    return el("button",{class:"wtile wrow",type:"button",onclick:()=>openSourceView(id)},srcIcon(s),
+      el("div",{class:"wt"},el("div",{class:"t"},el("span",{},s.name),el("b",{class:"pill "+(left?"n":"g")},left?"Left":"Current")),
+        el("div",{class:"s"},tenureShort(s)),el("div",{class:"wm"},el("b",{},fmt(s.cur,net))," · "+plural(n,"payment"))))}));
+}
+function buildSrow(e){
+  const sub=e.date||e.note?[e.date?el("span",{class:"rcv"},"Received "+fdate(e.date)+(e.note?" · ":"")):null,e.note||null]:["—"];
+  return el("button",{class:"srow",type:"button",onclick:()=>openEntryView(e.id)},
+    srcIcon(e),
+    el("div",{class:"ai"},el("div",{class:"t"},e.src),el("div",{class:"s"},sub)),
+    el("div",{class:"scols"},el("span",{},e.date?fdate(e.date):"—"),el("span",{},e.epf?num(e.amount):"—"),
+      el("span",{class:e.epf?"neg":""},e.epf?"− "+num(e.emp):"—"),el("span",{},e.epf?num(r2(e.er+e.etf)):"—")),
+    el("div",{class:"aa"},fmt(e.cur,e.net),e.epf?el("div",{class:"sub"},`of ${num(e.amount)} basic`):null));
+}
+
+let renderQueued=0;
+function render(){if(!renderQueued)renderQueued=requestAnimationFrame(()=>{renderQueued=0;draw()})}
+function draw(){
+  const all=computed(),ys=years(all);
+  if(S.year===null)S.year="all";
+  if(S.year!=="all"&&!ys.includes(S.year))S.year="all";
+  $("#yearSeg").hidden=ys.length<2&&S.year==="all";
+  segButtons($("#yearSeg"),[...ys.map(y=>[y,y]),["all","All"]],S.year);
+  $("#countLine").textContent=`${all.length} payment${all.length===1?"":"s"} · ${S.sources.size} source${S.sources.size===1?"":"s"}`;
+  renderStats(all);renderWork(all);renderList(all);icons();
+}
+$("#stFund").onclick=openEpf;
+$("#yearSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.year=b.dataset.v;render()}});
+$("#srcSeg").addEventListener("click",e=>{const b=e.target.closest("button");if(b){S.src=b.dataset.v;render()}});
+
+/* ---------- add / edit salary ---------- */
+let entEditing=null,entArmed=false,entPrevSrc="";
+const readRates=ids=>{const[emp,er,etf]=ids.map(i=>parseFloat($(i).value));return{emp,er,etf}};
+const ratesOk=r=>[r.emp,r.er,r.etf].every(v=>v>=0&&v<=100);
+const fillRates=(ids,r)=>ids.forEach((i,k)=>$(i).value=[r.emp,r.er,r.etf][k]);
+const E_RATES=["#rEmp","#rEr","#rEtf"],S_RATES=["#sEmp","#sEr","#sEtf"];
+function srcOptions(){const ss=[...S.sources].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  const opt=([id,s])=>el("option",{value:id},`${s.name} (${s.cur==="USDT"?"USDT":"Rs"})`),past=ss.filter(([,s])=>s.left);
+  $("#eSrc").replaceChildren(el("option",{value:""},"Choose a source"),...ss.filter(([,s])=>!s.left).map(opt),
+    ...(past.length?[el("optgroup",{label:"Left"},past.map(opt))]:[]),el("option",{value:"__new"},"＋ New source…"))}
+function lastOf(sid){let last=null;for(const e of S.entries.values())if(e.sourceId===sid&&(!last||(e.month||"")>(last.month||"")))last=e;return last}
+function lastSource(){
+  const active=id=>S.sources.has(id)&&!S.sources.get(id).left;
+  let last=null;for(const e of S.entries.values())if(active(e.sourceId)&&(!last||(e.month||"")>(last.month||"")))last=e;
+  const act=[...S.sources.keys()].filter(active);
+  return last?.sourceId||(act.length===1?act[0]:"");
+}
+// New payment: guess the next month and last time's amount (or the source's default salary for its first payment).
+function prefill(sid){
+  const last=sid&&lastOf(sid),s=S.sources.get(sid);
+  $("#eMonth").value=last&&last.month?nextMonth(last.month):today().slice(0,7);
+  $("#eAmt").value=last?last.amount:(s?.base??"");
+  $("#eDate").value=today();
+  fillRates(E_RATES,s?.rates||DEF_RATES);$("#eRates").hidden=true;
+}
+function syncEntry(){
+  const s=S.sources.get($("#eSrc").value),epf=isEpf(s);
+  $("#eAmtLab").textContent=!s?"Amount":s.cur==="USDT"?"Amount (USDT)":epf?"Basic salary (Rs)":"Amount (Rs)";
+  $("#eEpf").hidden=!epf;if(!epf)return;
+  const r=readRates(E_RATES),x=split(parseFloat($("#eAmt").value)||0,{emp:r.emp||0,er:r.er||0,etf:r.etf||0});
+  $("#eRatesTxt").textContent=`Rates ${num(r.emp||0)}% · ${num(r.er||0)}% · ${num(r.etf||0)}%`;
+  const row=(k,v,cls)=>el("div",{class:"hrow"},el("span",{class:"k"},k),el("span",{class:cls||""},v));
+  $("#eBrk").replaceChildren(
+    row(`Your EPF (${num(r.emp||0)}%)`,"− "+fmt("Rs",x.emp),"neg"),
+    row("Take-home",fmt("Rs",x.net),"tot"),
+    row(`Employer EPF (${num(r.er||0)}%)`,fmt("Rs",x.er)),
+    row(`ETF (${num(r.etf||0)}%)`,fmt("Rs",x.etf)));
+  $("#eSumNet").textContent=fmt("Rs",x.net);
+  $("#eSumSub").textContent=`${fmt("Rs",x.emp)} to your EPF · employer ${fmt("Rs",r2(x.er+x.etf))}`;
+}
+function setEpfOpen(open){$("#eEpf").classList.toggle("open",open);$("#eSum").setAttribute("aria-expanded",String(open));$("#eMore").inert=!open}
+$("#eSum").onclick=()=>setEpfOpen(!$("#eEpf").classList.contains("open"));
+function openEntry(id){
+  setEpfOpen(false);
+  entEditing=id||null;entArmed=false;const e=id&&S.entries.get(id);
+  $("#entTitle").textContent=e?"Edit salary":"Add salary";
+  $("#eDel").hidden=!e;$("#eDel").classList.remove("armed");$("#eDel").querySelector("span").textContent="Delete payment";
+  srcOptions();const sid=e?e.sourceId:lastSource();$("#eSrc").value=S.sources.has(sid)?sid:"";entPrevSrc=$("#eSrc").value;
+  if(e){$("#eMonth").value=e.month||"";$("#eAmt").value=e.amount;$("#eDate").value=e.date||"";fillRates(E_RATES,e.rates||S.sources.get(sid)?.rates||DEF_RATES);$("#eRates").hidden=true}
+  else prefill($("#eSrc").value);
+  $("#eNote").value=e?(e.note||""):"";$("#eErr").textContent="";
+  syncEntry();openSheet($("#dEnt"));icons();
+}
+$("#eSrc").addEventListener("change",()=>{
+  const v=$("#eSrc").value;
+  if(v==="__new")return openSource(null,true);
+  entPrevSrc=v;
+  if(!entEditing)prefill(v);else fillRates(E_RATES,S.sources.get(v)?.rates||DEF_RATES);
+  syncEntry();
+});
+["#eAmt",...E_RATES].forEach(s=>$(s).addEventListener("input",syncEntry));
+$("#eRatesBtn").onclick=()=>{$("#eRates").hidden=!$("#eRates").hidden;if(!$("#eRates").hidden)$("#rEmp").focus()};
+$("#fEnt").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const sid=$("#eSrc").value,s=S.sources.get(sid),month=$("#eMonth").value.trim(),amt=parseFloat($("#eAmt").value);
+  if(!s)return $("#eErr").textContent="Choose who paid you.";
+  if(!/^\d{4}-(0[1-9]|1[0-2])$/.test(month))return $("#eErr").textContent="Choose the month this salary is for (YYYY-MM).";
+  if(!(amt>0))return $("#eErr").textContent="Enter an amount above zero.";
+  const data={sourceId:sid,month,amount:amt,date:$("#eDate").value||null,note:$("#eNote").value.trim()};
+  if(isEpf(s)){const r=readRates(E_RATES);if(!ratesOk(r))return $("#eErr").textContent="Rates must be between 0 and 100.";data.rates=r}
+  const id=entEditing||newId("e"),prev=entEditing&&S.entries.get(entEditing);
+  S.entries.set(id,data);persist();render();closeSheet($("#dEnt"));if($("#dEntV").open)openEntryView(id);
+  if(prev)toast("Payment updated",()=>{S.entries.set(id,prev);persist();render()});
+  else toast(`Added ${fmonth(month)} · ${fmt(s.cur,amt)}`,()=>{S.entries.delete(id);persist();render()});
+});
+$("#eDel").onclick=async()=>{
+  const id=entEditing,prev=S.entries.get(id),s=S.sources.get(prev.sourceId);
+  if(!await confirmSheet({title:"Delete this payment?",msg:`${s?.name||"Payment"} · ${fmonth(prev.month)} · ${fmt(s?.cur||"Rs",prev.amount)}`}))return;
+  S.entries.delete(id);persist();render();closeSheet($("#dEnt"));if($("#dEntV").open)closeSheet($("#dEntV"));
+  toast("Payment deleted",()=>{S.entries.set(id,prev);persist();render()});
+};
+
+/* ---------- sources ---------- */
+let srcEditing=null,srcArmed=false,srcFromEntry=false,srcCur="Rs",srcLogo=null;
+const countFor=sid=>[...S.entries.values()].filter(e=>e.sourceId===sid).length;
+function setSrcCur(v){srcCur=v;for(const b of $("#sCur").children)b.setAttribute("aria-pressed",String(b.dataset.v===v));syncSource()}
+$("#sCur").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setSrcCur(b.dataset.v)});
+$("#sEpf").addEventListener("change",syncSource);
+function syncSource(){
+  const rs=srcCur==="Rs",epf=rs&&$("#sEpf").checked;
+  $("#sEpfWrap").hidden=!rs;$("#sRatesWrap").hidden=!epf;
+  $("#sApplyWrap").hidden=!(srcEditing&&countFor(srcEditing));
+  $("#sLogoPrev").replaceChildren(srcIcon({logo:srcLogo,cur:srcCur}));
+  $("#sLogoDel").hidden=!srcLogo;$("#sLogoTxt").textContent=srcLogo?"Change":"Upload";
+  $("#sBaseLab").textContent=srcCur==="USDT"?"Default amount (USDT)":epf?"Default basic salary (Rs)":"Default salary (Rs)";
+  $("#sLeftWrap").hidden=!$("#sLeftChk").checked;
+}
+$("#sLeftChk").addEventListener("change",()=>{if($("#sLeftChk").checked&&!$("#sLeft").value)$("#sLeft").value=today();syncSource()});
+function renderSrcStats(id,box=$("#sStats")){
+  box.hidden=!id;if(!id)return;
+  const s=S.sources.get(id),st=srcStats(id,computed()),row=(k,v)=>el("div",{class:"hrow"},el("span",{class:"k"},k),el("span",{class:"v"},v));
+  box.replaceChildren(
+    row(s.left?"Time there":"Time so far",st.tn?fspanLong(st.tn):"Add your joined date"),
+    row("Payments",st.tn?`${st.months} of ${plural(st.tn.months,"month")} recorded`:plural(st.n,"payment")),
+    row("Take-home",fmt(st.cur,st.net)),
+    ...(st.months?[row("Average a month",fmt(st.cur,st.avg))]:[]),
+    ...(st.timed?[row("On payday",[`${st.onTime} of ${st.timed} on time`,...(st.timed>st.onTime?[el("div",{class:"sub"},`late ones avg ${plural(st.avgLate,"day")} late`)]:[])])]:[]),
+    ...(isEpf(s)&&st.n?[row("Into EPF + ETF",[fmt("Rs",r2(st.emp+st.er+st.etf)),el("div",{class:"sub"},`You ${num(st.emp)} · Employer ${num(st.er)} · ETF ${num(st.etf)}`)])]:[]));
+}
+/* ---------- details sheets ---------- */
+const vrow=(k,v,cls)=>el("div",{class:"hrow"},el("span",{class:"k"},k),el("span",{class:"v "+(cls||"")},v));
+function openSourceView(id){
+  const s=S.sources.get(id);if(!s)return;
+  $("#svWho").replaceChildren(srcIcon(s),el("div",{class:"svh"},el("div",{class:"svt"},el("h2",{},s.name),el("b",{class:"pill "+(s.left?"n":"g")},s.left?"Left":"Current")),el("div",{class:"sub"},...tenureShort(s))));
+  renderSrcStats(id,$("#svStats"));
+  $("#svInfo").replaceChildren(
+    vrow("Paid in",s.cur==="USDT"?"USDT":"Rupees"),
+    ...(isEpf(s)?[vrow("EPF / ETF rates",`You ${num(s.rates.emp)}% · Employer ${num(s.rates.er)}% · ETF ${num(s.rates.etf)}%`)]:[]),
+    ...(s.base!=null?[vrow(isEpf(s)?"Default basic":"Default salary",fmt(s.cur,s.base))]:[]),
+    vrow("Joined",s.joined?fdateY(s.joined):"Not set"),
+    ...(s.payDay?[vrow("Payday",`Day ${s.payDay} of the month`)]:[]),
+    ...(s.left?[vrow("Left",fdateY(s.left))]:[]));
+  $("#svEdit").onclick=()=>openSource(id);
+  openSheet($("#dSrcV"));icons();
+}
+function openEntryView(id){
+  const e=computed().find(x=>x.id===id);if(!e)return;const s=S.sources.get(e.sourceId);
+  $("#evWho").replaceChildren(srcIcon(e),el("div",{},el("h2",{},e.src),el("div",{class:"sub"},"For "+fmonth(e.month))));
+  const late=s?.payDay&&e.date?payDelay(e.date,s.payDay):null;
+  const when=[e.date?"Received "+fdateY(e.date):"Received date not noted",late>0?plural(late,"day")+" after payday":late!=null?"on time":"",e.note].filter(Boolean).join(" · ");
+  $("#evBody").replaceChildren(
+    el("div",{},el("div",{class:"dbig"},fmt(e.cur,e.net)),el("div",{class:"sub"},when)),
+    ...(e.epf?[el("div",{class:"hist brk"},
+      vrow("Basic salary",fmt("Rs",e.amount)),
+      vrow(`Your EPF (${num(e.rates.emp)}%)`,"− "+fmt("Rs",e.emp),"neg"),
+      vrow("Take-home",fmt("Rs",e.net),"tot"),
+      vrow(`Employer EPF (${num(e.rates.er)}%)`,fmt("Rs",e.er)),
+      vrow(`ETF (${num(e.rates.etf)}%)`,fmt("Rs",e.etf)),
+      vrow("Into your funds",fmt("Rs",r2(e.emp+e.er+e.etf)),"tot fundc"))]:[]));
+  $("#evEdit").onclick=()=>openEntry(id);
+  openSheet($("#dEntV"));icons();
+}
+function openEpf(){
+  const all=computed().filter(e=>e.epf),multi=new Set(all.map(e=>e.sourceId)).size>1;
+  const emp=sum(all,e=>e.emp),er=sum(all,e=>e.er),etf=sum(all,e=>e.etf);
+  $("#epfSum").replaceChildren(...[["You",emp,"teal"],["Employer",er,"orange"],["ETF",etf,"yellow"],["Total",r2(emp+er+etf),"green"]]
+    .map(([k,v,c])=>el("div",{class:"es"},el("span",{},dot(c),k),el("b",{},fmt("Rs",v)))));
+  const byYear=new Map();for(const e of all){const y=(e.month||"").slice(0,4)||"No month";if(!byYear.has(y))byYear.set(y,[]);byYear.get(y).push(e)}
+  $("#epfList").replaceChildren(...(all.length?[
+    el("div",{class:"erow ehead"},el("span",{class:"em"},"Month"),el("span",{class:"eb"},"Basic"),el("span",{class:"eu"},"You"),el("span",{class:"ee"},"Employer"),el("span",{class:"et"},"ETF"),el("span",{class:"es2"},"Total")),
+    ...[...byYear].sort((a,b)=>b[0].localeCompare(a[0])).map(([y,es])=>el("div",{class:"egroup"},
+      el("div",{class:"mh"},el("b",{},y),el("span",{},fmt("Rs",sum(es,e=>e.emp+e.er+e.etf)))),
+      es.map(e=>el("div",{class:"erow"},el("span",{class:"em"},fmonth(e.month),multi?el("small",{},e.src):null),el("span",{class:"eb"},num(e.amount)),
+        el("span",{class:"eu"},num(e.emp)),el("span",{class:"ee"},num(e.er)),el("span",{class:"et"},num(e.etf)),el("span",{class:"es2"},num(r2(e.emp+e.er+e.etf)))))))]
+    :[el("div",{class:"empty"},"No EPF payments yet.")]));
+  openSheet($("#dEpf"));
+}
+function renderSources(){
+  const ss=[...S.sources].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  $("#srcList").replaceChildren(...(ss.length?ss.map(([id,s])=>{const n=countFor(id);
+    return el("button",{class:"prow",type:"button",onclick:()=>openSourceView(id)},
+      srcIcon(s),
+      el("div",{class:"pi"},el("div",{class:"pn"},s.name),el("div",{class:"ps"},[s.left?"Left":s.joined?fspan(tenure(s)):"",s.cur==="USDT"?"USDT":isEpf(s)?"Rupees · EPF":"Rupees",plural(n,"payment")].filter(Boolean).join(" · "))),
+      el("span",{class:"chev"},ic("chevron-right")))}):[el("div",{class:"empty"},"No sources yet.")]));icons();
+}
+function openSources(){renderSources();openSheet($("#dSrcs"));icons()}
+function openSource(id,fromEntry){
+  srcEditing=id||null;srcFromEntry=!!fromEntry;srcArmed=false;const s=id&&S.sources.get(id);srcLogo=s?.logo||null;
+  $("#srcTitle").textContent=s?"Edit source":"New source";
+  $("#sName").value=s?s.name:"";$("#sEpf").checked=s?!!s.epf:true;$("#sApply").checked=false;
+  fillRates(S_RATES,s?.rates||DEF_RATES);
+  $("#sBase").value=s?.base??"";$("#sJoined").value=s?.joined||"";$("#sPayDay").value=s?.payDay??"";
+  $("#sLeftChk").checked=!!s?.left;$("#sLeft").value=s?.left||"";renderSrcStats(null);
+  $("#sDel").hidden=!s;$("#sDel").classList.remove("armed");$("#sErr").textContent="";
+  $("#sDelTxt").textContent=s&&countFor(id)?"Delete source and its payments":"Delete source";
+  setSrcCur(s?s.cur:"Rs");openSheet($("#dSrc"));icons();if(!s)$("#sName").focus();
+}
+// leaving "New source…" without saving puts the payment form back to the source it had
+$("#dSrc").addEventListener("close",()=>{if($("#eSrc").value==="__new"){$("#eSrc").value=entPrevSrc;syncEntry()}});
+$("#fSrc").addEventListener("submit",ev=>{
+  ev.preventDefault();
+  const name=$("#sName").value.trim();
+  if(!name)return $("#sErr").textContent="Enter a name.";
+  for(const[id,s]of S.sources)if(id!==srcEditing&&key(s.name)===key(name))return $("#sErr").textContent=`${name} is already a source.`;
+  const epf=srcCur==="Rs"&&$("#sEpf").checked,rates=epf?readRates(S_RATES):(S.sources.get(srcEditing)?.rates||{...DEF_RATES});
+  if(epf&&!ratesOk(rates))return $("#sErr").textContent="Rates must be between 0 and 100.";
+  const bv=$("#sBase").value.trim(),base=bv?parseFloat(bv):null;
+  if(bv&&!(base>0))return $("#sErr").textContent="Default salary must be above zero.";
+  const pv=$("#sPayDay").value.trim(),payDay=pv?Number(pv):null;
+  if(pv&&!(Number.isInteger(payDay)&&payDay>=1&&payDay<=31))return $("#sErr").textContent="Payday must be a day from 1 to 31.";
+  const joined=$("#sJoined").value||null,left=$("#sLeftChk").checked?($("#sLeft").value||today()):null;
+  if(joined&&left&&left<joined)return $("#sErr").textContent="The left date can't be before the joined date.";
+  const id=srcEditing||newId("s"),prev=snapshot();
+  const was=S.sources.get(id);
+  S.sources.set(id,{name,cur:srcCur,epf,rates,...(srcLogo?{logo:srcLogo,logoV:srcLogo===was?.logo?was.logoV:Date.now()}:{}),
+    ...(base!=null?{base}:{}),...(payDay?{payDay}:{}),...(joined?{joined}:{}),...(left?{left}:{})});
+  if(epf&&srcEditing&&$("#sApply").checked)for(const[eid,e]of S.entries)if(e.sourceId===id)S.entries.set(eid,{...e,rates:{...rates}});
+  persist();render();if($("#dSrcs").open)renderSources();
+  if(srcFromEntry&&$("#dEnt").open){srcOptions();$("#eSrc").value=id;entPrevSrc=id;if(!entEditing)prefill(id);else fillRates(E_RATES,rates);syncEntry()}
+  closeSheet($("#dSrc"));if($("#dSrcV").open)openSourceView(id);
+  toast(srcEditing?"Source saved":`Added ${name}`,srcEditing?()=>{loadData(prev);persist();render();if($("#dSrcs").open)renderSources()}:null);
+});
+$("#sDel").onclick=async()=>{
+  const sid=srcEditing,name=S.sources.get(sid).name,n=countFor(sid);
+  if(!await confirmSheet({title:`Delete ${name}?`,msg:n?`Its ${plural(n,"payment")} will be deleted too.`:"It has no payments yet."}))return;
+  const prev=snapshot();
+  for(const[eid,e]of [...S.entries])if(e.sourceId===sid)S.entries.delete(eid);
+  S.sources.delete(sid);persist();render();if($("#dSrcs").open)renderSources();closeSheet($("#dSrc"));if($("#dSrcV").open)closeSheet($("#dSrcV"));
+  toast(`Deleted ${name}`,()=>{loadData(prev);persist();render();if($("#dSrcs").open)renderSources()});
+};
+$("#bNewSrc").onclick=()=>openSource(null);
+// logos are shrunk to a 128px square in the browser so they stay small in your synced data
+async function shrinkLogo(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=new Image();img.src=url;await img.decode();
+    const SZ=128,w=img.naturalWidth||SZ,h=img.naturalHeight||SZ,k=Math.min(SZ/w,SZ/h);
+    const c=document.createElement("canvas");c.width=c.height=SZ;const g=c.getContext("2d");g.imageSmoothingQuality="high";
+    g.drawImage(img,(SZ-w*k)/2,(SZ-h*k)/2,w*k,h*k);
+    return c.toDataURL("image/webp",.86);
+  }finally{URL.revokeObjectURL(url)}
+}
+$("#sLogoBtn").onclick=()=>$("#sLogoIn").click();
+$("#sLogoDel").onclick=()=>{srcLogo=null;syncSource()};
+$("#sLogoIn").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(f.size>15e6)return $("#sErr").textContent="That image is too big. Pick one under 15 MB.";
+  try{srcLogo=await shrinkLogo(f);$("#sErr").textContent="";syncSource()}
+  catch{$("#sErr").textContent="Couldn't read that image. Try a PNG or JPG."}
+};
+
+/* ---------- wiring ---------- */
+["#bAdd","#bAdd2"].forEach(s=>$(s).onclick=()=>openEntry());
+["#bSrc","#bSrc2"].forEach(s=>$(s).onclick=openSources);
+
+/* ---------- backup (export / import live in app.js) ---------- */
+window.afterImport=()=>{S.year=null};
+
+/* ---------- start ---------- */
+(function(){
+  startBook();
+  const act=new URLSearchParams(location.search).get("action");
+  if(act==="add")openEntry();
+  if(act)history.replaceState(null,"",location.pathname);
+})();
+</script>
+<script src="/app.js"></script>
+</body>
+</html>

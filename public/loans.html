@@ -1,0 +1,489 @@
+<!doctype html>
+<html lang="en" data-book="loans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
+<meta name="color-scheme" content="light dark">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#EFEFEE" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0E0E10" media="(prefers-color-scheme: dark)">
+<title>Money Book</title>
+<script>try{const t=localStorage.getItem("loan-book-v1-theme");if(t)document.documentElement.dataset.theme=t}catch{}</script>
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/svg+xml" href="/icons/icon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Money Book">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=optional" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="brand"><div class="logo"><svg width="44" height="44" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#F7A256"/><stop offset="1" stop-color="#E2601C"/></linearGradient></defs><rect width="64" height="64" rx="18" fill="url(#lg)"/><ellipse cx="32" cy="46" rx="15" ry="5.5" fill="#fff" opacity=".45"/><ellipse cx="32" cy="40" rx="15" ry="5.5" fill="#fff" opacity=".72"/><ellipse cx="32" cy="34" rx="15" ry="5.5" fill="#fff"/><path d="M25.5 19.5 32 13l6.5 6.5M32 13v13" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round" fill="none"/></svg></div><div><h1>Money Book</h1><p id="countLine"></p></div></div>
+    <div class="top-actions">
+      <button class="btn" id="bPeople" type="button" aria-label="People" title="People"><i data-lucide="users"></i><span class="hide-sm">People</span></button>
+      <button class="btn hide-sm" id="bPay" type="button"><i data-lucide="hand-coins"></i>Got paid</button>
+      <button class="btn dark hide-sm" id="bLend" type="button"><i data-lucide="plus"></i>Lend money</button>
+      <button class="btn icon prof-btn" id="bSet" type="button" aria-label="Profile and settings" title="Profile"><span class="hdr-av" id="hdrAv">M</span><span class="dot" id="setDot" hidden></span></button>
+    </div>
+    <nav class="tabs" aria-label="Sections"><span class="ind"></span><a href="/"><i data-lucide="wallet"></i>Salary</a><a href="/loans" aria-current="page"><i data-lucide="hand-coins"></i>Loans</a></nav>
+  </header>
+  <div class="dock"><div class="dock-in">
+  <button class="btn" id="bPay2" type="button"><i data-lucide="hand-coins"></i>Got paid</button>
+  <button class="btn dark" id="bLend2" type="button"><i data-lucide="plus"></i>Lend money</button>
+</div></div>
+  <main class="page">
+  <div id="banner" class="banner" hidden></div>
+
+  <div class="stats">
+    <section class="card stat" id="statRs"></section>
+    <section class="card stat" id="statUsd"></section>
+  </div>
+
+  <section class="card" id="loansCard">
+    <div class="ch"><div class="ct">Loans</div><span class="pill n" id="loanCount"></span></div>
+    <div class="toolbar">
+      <div class="seg" id="segFilter"><button data-f="open" aria-pressed="true">Owed</button><button data-f="paid" aria-pressed="false">Settled</button><button data-f="all" aria-pressed="false">All</button></div>
+      <label class="search"><i data-lucide="search"></i><input id="q" type="search" placeholder="Search people or notes" aria-label="Search"></label>
+    </div>
+    <div class="thead"><span>Person</span><span class="tcols"><span>Lent</span><span>Repaid</span><span>Last paid</span></span><span class="owe">Owes you</span><span></span></div>
+    <div class="list" id="list"></div>
+  </section>
+  </main>
+</div>
+
+
+<!-- Lend / edit -->
+<dialog id="dLend"><form class="sheet" id="fLend" novalidate>
+  <div class="sh"><h2 id="lendTitle">Lend money</h2><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <label class="f"><span>To</span><select id="lWho"></select></label>
+  <label class="f" id="lNewWrap" hidden><span>New person's name</span><input id="lNew" autocomplete="off" placeholder="Name"></label>
+  <div class="chips" id="nameChips"></div>
+  <div class="f"><span>Amount</span>
+    <div class="amtrow"><input id="lAmt" type="number" inputmode="decimal" min="0" step="any" placeholder="0" aria-label="Amount">
+      <div class="seg" id="lCur"><button type="button" data-v="Rs" aria-pressed="true">Rs</button><button type="button" data-v="USD" aria-pressed="false">$</button></div></div>
+  </div>
+  <div class="two">
+    <label class="f"><span>Date</span><input id="lDate" type="date"></label>
+    <label class="f"><span>Note</span><input id="lNote" placeholder="Optional"></label>
+  </div>
+  <div class="err" id="lErr"></div>
+  <button class="btn dark wide" type="submit">Save</button>
+</form></dialog>
+
+<!-- Payment -->
+<dialog id="dPay"><form class="sheet" id="fPay" novalidate>
+  <div class="sh"><h2 id="payTitle">Got paid</h2><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <label class="f"><span>From</span><select id="pLoan"></select></label>
+  <label class="f"><span>Amount</span><input id="pAmt" type="number" inputmode="decimal" min="0" step="any"></label>
+  <div class="chips" id="pQuick"></div>
+  <div class="two">
+    <label class="f"><span>Date</span><input id="pDate" type="date"></label>
+    <label class="f"><span>Note</span><input id="pNote" placeholder="Optional"></label>
+  </div>
+  <div class="err" id="pErr"></div>
+  <button class="btn dark wide" type="submit" id="paySave">Save payment</button>
+</form></dialog>
+
+<!-- Loan detail -->
+<dialog id="dDet"><div class="sheet">
+  <div class="sh"><div class="who" id="detWho"></div><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <div id="detBody" style="display:flex;flex-direction:column;gap:14px"></div>
+  <div class="acts"><button class="btn" id="detEdit" type="button"><i data-lucide="pencil"></i>Edit</button><button class="btn dark" id="detPay" type="button"><i data-lucide="hand-coins"></i>Add payment</button></div>
+  <div class="acts">
+    <button class="btn" id="detWo" type="button"><i data-lucide="ban"></i><span>Write off</span></button>
+    <button class="btn" id="detRestore" type="button" hidden><i data-lucide="rotate-ccw"></i><span>Restore loan</span></button>
+    <button class="danger" id="detDel" type="button"><i data-lucide="trash-2"></i><span>Delete loan</span></button>
+  </div>
+  <p class="sub" id="woHint" style="margin:-6px 0 0;text-align:center">Write off when you don't expect it back. It stops counting as owed and you can restore it later.</p>
+</div></dialog>
+
+<!-- People -->
+<dialog id="dPeople"><div class="sheet">
+  <div class="sh"><h2>People</h2><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <form class="addrow" id="fAddPerson" novalidate><input id="newPerson" placeholder="Add a person" autocomplete="off" aria-label="New person's name"><button class="btn dark" type="submit"><i data-lucide="user-plus"></i>Add</button></form>
+  <div class="err" id="npErr"></div>
+  <div class="plist" id="plist"></div>
+</div></dialog>
+
+<!-- Person edit -->
+<dialog id="dPerson"><form class="sheet" id="fPerson" novalidate>
+  <div class="sh"><h2>Edit person</h2><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div>
+  <div class="profile" id="peHead"></div>
+  <label class="f"><span>Name</span><input id="peName" autocomplete="off"></label>
+  <label class="f"><span>Phone</span><input id="pePhone" type="tel" placeholder="Optional"></label>
+  <label class="f"><span>Note</span><input id="peNote" placeholder="Optional"></label>
+  <div class="err" id="peErr"></div>
+  <button class="btn dark wide" type="submit">Save</button>
+  <button class="danger" id="peDel" type="button"><i data-lucide="trash-2"></i><span id="peDelTxt">Delete person</span></button>
+</form></dialog>
+
+<!-- Profile (settings live here) -->
+<dialog id="dSet" class="page-sheet"><div class="sheet">
+  <div class="sh"><h2>Profile</h2><div class="sh-acts"><button type="button" class="x" id="bInstall" hidden aria-label="Install app" title="Install app"><i data-lucide="download"></i></button><button type="button" class="x" data-close aria-label="Close"><i data-lucide="x"></i></button></div></div>
+  <div class="prof">
+    <div class="prof-av" id="acctAv">M</div>
+    <div class="prof-e" id="acctEmail">Your account</div>
+    <span class="sync" id="syncLine"></span>
+  </div>
+  <div class="prof-books" id="profBooks"></div>
+  <div class="grp"><div class="grp-t">Appearance</div>
+    <div class="seg" id="themeSeg"><button type="button" data-v="system">System</button><button type="button" data-v="light">Light</button><button type="button" data-v="dark">Dark</button></div></div>
+  <div class="grp"><div class="grp-t">Your data</div>
+    <div class="acct-g">
+      <button class="btn" id="bExport" type="button"><i data-lucide="download"></i>Export</button>
+      <button class="btn" id="bImport" type="button"><i data-lucide="upload"></i>Import</button>
+    </div></div>
+  <a class="btn signout wide" id="bSignOut" href="/cdn-cgi/access/logout" hidden><i data-lucide="log-out"></i>Sign out</a>
+</div></dialog>
+
+<div class="toast" id="toast" popover="manual"><span id="toastMsg"></span><button id="toastUndo" type="button" hidden>Undo</button></div>
+
+<script src="/core.js"></script>
+<script>
+const KEY="loan-book-v1";
+const SEED={people:{},loans:{},payments:{}};
+const S={people:new Map(),loans:new Map(),pays:new Map(),filter:"open",q:"",open:new Set(),chartCur:"Rs",range:"6"};
+const sym=c=>c==="USD"?"$":"Rs ";
+const fmt=(c,n)=>sym(c)+num(n);
+const PAL=[["#FBE7D9","#C25A16"],["#DDF4E4","#1E7A45"],["#E3ECFB","#2F5BB8"],["#F3E3FA","#8B3FB0"],["#FBF0D2","#9A6B00"],["#DDF3F0","#1B7F70"],["#FCE6E4","#B4342E"],["#ECECEA","#4A4A50"]];
+const pal=n=>{let h=0;for(const c of key(n))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
+const initials=n=>n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
+const AVBG=["ffdfbf","ffd5dc","d1d4f9","c0aede","b6e3f4","c8f0d8","fbe7a8"];
+const avLoaded=new Set();
+function avatar(name,seed,size){
+  const[bg,fg]=pal(name);const box=el("div",{class:"av",style:`background:${bg};color:${fg}`+(size?`;width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px`:"")});
+  const src=`https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(seed||name)}&backgroundColor=${AVBG.join(",")}&radius=50`;
+  const img=new Image();img.alt="";img.src=src;
+  if(avLoaded.has(src))box.append(img);
+  else{box.append(initials(name));img.decoding="async";img.onload=()=>{avLoaded.add(src);img.className="fade";box.replaceChildren(img)}}
+  return box;
+}
+
+/* ---------- storage ---------- */
+const snapshot=()=>({people:Object.fromEntries(S.people),loans:Object.fromEntries(S.loans),payments:Object.fromEntries(S.pays)});
+function loadData(o){
+  compCache=null;
+  S.people=new Map(Object.entries(o.people||{}));S.loans=new Map(Object.entries(o.loans||{}));S.pays=new Map(Object.entries(o.payments||{}));
+  const byName=new Map([...S.people].map(([id,p])=>[key(p.name),id]));
+  for(const[id,l]of S.loans){
+    if(l.personId&&S.people.has(l.personId))continue;
+    const nm=(l.name||"Unknown").trim(),k=key(nm);let pid=byName.get(k);
+    if(!pid){pid=newId("u");S.people.set(pid,{name:nm,phone:"",note:""});byName.set(k,pid)}
+    const n={...l,personId:pid};delete n.name;S.loans.set(id,n);
+  }
+}
+const pname=l=>S.people.get(l.personId)?.name||"Unknown";
+function findPerson(name){const k=key(name);for(const[id,p]of S.people)if(key(p.name)===k)return id;return null}
+function addPerson(name){const id=newId("u");S.people.set(id,{name:name.trim(),phone:"",note:""});return id}
+function put(col,id,data){(col==="loans"?S.loans:S.pays).set(id,data);persist();render()}
+function remove(col,id){(col==="loans"?S.loans:S.pays).delete(id);persist();render()}
+
+let compCache=null;
+function dataChanged(){compCache=null}
+function computed(){
+  if(compCache)return compCache;
+  const byLoan=new Map();
+  for(const[pid,p]of S.pays){let a=byLoan.get(p.loanId);if(!a)byLoan.set(p.loanId,a=[]);a.push({id:pid,...p})}
+  const out=[];
+  for(const[id,l]of S.loans){
+    let paid=0,last=null;const ps=byLoan.get(id)||[];
+    for(const p of ps){paid+=+p.amount||0;if(p.date&&(!last||p.date>last))last=p.date}
+    ps.sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+    let bal=Math.round(((+l.amount||0)-paid)*100)/100,wo=0;
+    if(l.writtenOff&&bal>0){wo=bal;bal=0}
+    out.push({id,...l,name:pname(l),paid,bal,wo,last,ps});
+  }
+  return compCache=out;
+}
+
+/* ---------- stat cards ---------- */
+function stat(target,cur,all){
+  const ls=all.filter(l=>l.cur===cur);
+  const lent=ls.reduce((s,l)=>s+(+l.amount||0),0),paid=ls.reduce((s,l)=>s+Math.min(l.paid,+l.amount||0),0);
+  const owed=ls.reduce((s,l)=>s+Math.max(l.bal,0),0),open=ls.filter(l=>l.bal>0).length;
+  const pct=lent?Math.round(paid/lent*100):0,wo=ls.reduce((s,l)=>s+(l.wo||0),0);
+  let b=target._b;
+  if(!b){
+    b=target._b={pill:el("span",{class:"pill"}),num:el("span"),val:el("div",{class:"val"}),meta:el("div",{class:"meta"}),owed:null,
+      seg:["teal","orange","line2"].map(c=>el("span",{style:`background:var(--${c})`}))};
+    b.val.append(el("small",{},cur==="USD"?"$":"Rs"),b.num);
+    target.replaceChildren(el("div",{class:"top2"},el("span",{class:"lab"},cur==="USD"?"Dollars":"Rupees"),b.pill),b.val,el("div",{class:"stack"},b.seg),b.meta);
+  }
+  b.pill.className="pill "+(pct>=50?"g":"n");b.pill.textContent=`${pct}% repaid`;
+  b.val.classList.toggle("zero",!(owed>0));
+  const parts=lent?[paid,owed,wo]:[0,0,1];
+  b.seg.forEach((sp,i)=>{sp.hidden=!(parts[i]>0);sp.style.flexGrow=parts[i]});
+  b.seg[2].style.background=lent?"var(--line2)":"var(--sunk)";
+  tween(b.num,b.owed,owed);b.owed=owed;
+  b.meta.replaceChildren(`${open} open · `,el("span",{class:"nw"},`${fmt(cur,paid)} repaid`,el("span",{class:"pct"},` (${pct}%)`)),...(wo>0?[" · ",el("span",{class:"nw"},`${fmt(cur,wo)} written off`)]:[]));
+}
+
+/* ---------- loans list ---------- */
+function setFilter(f){S.filter=f;document.querySelectorAll("#segFilter button").forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.f===f)))}
+function renderList(all){
+  const q=key(S.q);const groups=new Map();
+  for(const l of all){const k=l.personId;if(!groups.has(k))groups.set(k,{k,name:l.name,person:S.people.get(k)||{},loans:[]});groups.get(k).loans.push(l)}
+  let gl=[...groups.values()].map(g=>{
+    g.loans.sort((a,b)=>(b.date||"").localeCompare(a.date||""));
+    g.openLoans=g.loans.filter(l=>l.bal>0);
+    g.owe={};for(const l of g.openLoans)g.owe[l.cur]=(g.owe[l.cur]||0)+l.bal;
+    const tot=g.loans.reduce((s,l)=>s+(+l.amount||0),0),pd=g.loans.reduce((s,l)=>s+Math.min(l.paid,+l.amount||0),0);
+    g.pct=tot?pd/tot:0;g.recent=g.loans[0].date||"";
+    g.lent={};for(const l of g.loans){const c=g.lent[l.cur]||(g.lent[l.cur]={lent:0,paid:0});c.lent+=+l.amount||0;c.paid+=Math.min(l.paid,+l.amount||0)}
+    const cs=Object.values(g.lent).filter(c=>c.lent);g.rpct=cs.length?Math.round(cs.reduce((a,c)=>a+c.paid/c.lent,0)/cs.length*100):0;
+    g.lastPaid=g.loans.reduce((m,l)=>l.last&&(!m||l.last>m)?l.last:m,null);return g});
+  if(S.filter==="open")gl=gl.filter(g=>g.openLoans.length);
+  if(S.filter==="paid")gl=gl.filter(g=>g.loans.some(l=>l.bal<=0));
+  if(q)gl=gl.filter(g=>key(g.name).includes(q)||g.loans.some(l=>key(l.note).includes(q))||key(g.person.phone).includes(q));
+  gl.sort((a,b)=>b.recent.localeCompare(a.recent)||a.name.localeCompare(b.name));
+  $("#loanCount").textContent=`${gl.length} ${gl.length===1?"person":"people"}`;
+  const list=$("#list");
+  if(!gl.length){rows.clear();list.replaceChildren(el("div",{class:"empty"},q?"No one matches that search.":S.filter==="open"?"Nobody owes you anything right now.":S.filter==="paid"?"Nothing settled yet.":"No loans yet. Tap Lend money to add one."));return}
+  const seen=new Set();
+  const nodes=gl.map(g=>{
+    const shown=g.loans.filter(l=>S.filter==="all"||(S.filter==="open"?l.bal>0:l.bal<=0));
+    const sig=JSON.stringify([g.name,g.person.phone||"",S.filter,g.openLoans.length,g.recent,g.owe,g.lent,g.rpct,g.lastPaid,g.loans.map(l=>l.wo>0),
+      shown.map(l=>[l.id,l.amount,l.cur,l.bal,l.paid,l.wo,l.last,l.date,l.note])]);
+    seen.add(g.k);
+    const prev=rows.get(g.k);let node;
+    if(prev&&prev.sig===sig)node=prev.node;
+    else{node=buildRow(g,shown);rows.set(g.k,{sig,node});
+      if(!prev&&listDrawn){node.classList.add("enter");node.addEventListener("animationend",()=>node.classList.remove("enter"),{once:true})}}
+    // search opens a row only when the match is inside its loans (a note), not the name or phone
+    setOpen(node,S.open.has(g.k)||(!!q&&!key(g.name).includes(q)&&!key(g.person.phone).includes(q)));
+    return node;
+  });
+  for(const k of [...rows.keys()])if(!seen.has(k))rows.delete(k);
+  if(list.querySelector(":scope>.empty"))list.replaceChildren();
+  nodes.forEach((n,i)=>{if(list.children[i]!==n)list.insertBefore(n,list.children[i]||null)});
+  while(list.children.length>nodes.length)list.lastElementChild.remove();
+  listDrawn=true;
+}
+const rows=new Map();let listDrawn=false;
+function setOpen(node,open){
+  // a person's loans are only built the first time the row is opened
+  if(open&&node._fill){node._fill();node._fill=null;void node.offsetHeight}
+  node.classList.toggle("open",open);
+  node.firstElementChild.setAttribute("aria-expanded",String(open));
+  node.lastElementChild.inert=!open;
+}
+function buildRow(g,shown){
+    const sub=g.openLoans.length?`${g.openLoans.length} open${g.recent?" · "+fdate(g.recent):""}`:g.loans.some(l=>l.wo>0)?"Settled · some written off":"All settled";
+    const amts=Object.keys(g.owe).length&&S.filter!=="paid"
+      ?Object.entries(g.owe).sort().reverse().map(([c,v])=>el("div",{class:"m"},fmt(c,v)))
+      :[el("div",{class:"m ok"},"Settled")];
+    const card=el("div",{class:"person"},
+      el("button",{class:"prow",type:"button",onclick:()=>{const o=!card.classList.contains("open");o?S.open.add(g.k):S.open.delete(g.k);setOpen(card,o)}},
+        avatar(g.name,g.k),
+        el("div",{class:"pi"},el("div",{class:"pn"},g.name),el("div",{class:"ps"},sub)),
+        el("div",{class:"pcols"},
+          el("div",{class:"pc"},Object.entries(g.lent).sort().reverse().map(([c,v])=>el("div",{},fmt(c,v.lent)))),
+          el("div",{class:"pc rp"},el("span",{class:"mini"},el("b",{class:g.rpct>=100?"full":null,style:`width:${g.rpct}%`})),`${g.rpct}%`),
+          el("div",{class:"pc"},g.lastPaid?fdate(g.lastPaid):"—")),
+        el("div",{class:"pa"},amts),el("span",{class:"chev"},ic("chevron-right"))));
+    const inner=el("div",{class:"drawer-in"});card.append(el("div",{class:"drawer"},inner));
+    card._fill=()=>inner.append(el("div",{class:"loans"},shown.map(l=>{
+      const meta=[fdate(l.date)||"No date",l.note].filter(Boolean).join(" · ");
+      const right=l.bal>0
+        ?el("button",{class:"markpaid",type:"button",onclick:()=>quickPaid(l)},ic("check"),"Mark paid")
+        :l.wo>0?el("span",{class:"wotag"},ic("ban"),"Written off")
+        :el("span",{class:"paidtag"},ic("circle-check"),"Paid"+(l.last?" "+fdate(l.last):""));
+      return el("div",{class:"loan"},
+        el("button",{class:"li",type:"button",onclick:()=>openDetail(l.id)},
+          el("div",{class:"la"+(l.bal>0?" due":"")},l.bal>0&&l.paid>0?[fmt(l.cur,l.bal),el("span",{class:"of"},` left of ${fmt(l.cur,l.amount)}`)]:fmt(l.cur,l.amount)),
+          el("div",{class:"lm"},meta)),right)}),
+      el("div",{class:"pextra"},
+        g.person.phone?el("span",{class:"phone"},ic("phone"),g.person.phone):el("span",{class:"phone"}),
+        el("button",{class:"chipbtn",type:"button",onclick:()=>openLend(null,g.k)},ic("plus"),"Lend more"),
+        el("button",{class:"chipbtn",type:"button",onclick:()=>openPerson(g.k)},ic("pencil"),"Edit"))));
+    return card;
+}
+
+let renderQueued=0;
+function render(){if(!renderQueued)renderQueued=requestAnimationFrame(()=>{renderQueued=0;draw()})}
+function draw(){
+  const all=computed();
+  const open=all.filter(l=>l.bal>0).length;
+  $("#countLine").textContent=`${open} open loans · ${S.people.size} people`;
+  stat($("#statRs"),"Rs",all);stat($("#statUsd"),"USD",all);
+  renderList(all);icons();
+}
+
+function quickPaid(l){const id=newId("p");put("payments",id,{loanId:l.id,amount:l.bal,date:today(),note:""});toast(`${l.name} paid ${fmt(l.cur,l.bal)}`,()=>remove("payments",id))}
+
+/* ---------- lend ---------- */
+let editing=null,lendCur="Rs";
+function setCur(v){lendCur=v;for(const b of $("#lCur").children)b.setAttribute("aria-pressed",String(b.dataset.v===v))}
+$("#lCur").addEventListener("click",e=>{const b=e.target.closest("button");if(b)setCur(b.dataset.v)});
+function whoOptions(){const ppl=[...S.people].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  $("#lWho").replaceChildren(el("option",{value:""},"Choose a person"),...ppl.map(([id,p])=>el("option",{value:id},p.name)),el("option",{value:"__new"},"＋ New person…"))}
+function syncWho(){const isNew=$("#lWho").value==="__new";$("#lNewWrap").hidden=!isNew;if(isNew)$("#lNew").focus()}
+$("#lWho").addEventListener("change",syncWho);
+function openLend(loan,personId){
+  editing=loan?loan.id:null;
+  $("#lendTitle").textContent=loan?"Edit loan":"Lend money";
+  whoOptions();$("#lWho").value=loan?loan.personId:(personId||"");$("#lNew").value="";syncWho();
+  $("#lAmt").value=loan?loan.amount:"";$("#lDate").value=loan?(loan.date||""):today();$("#lNote").value=loan?(loan.note||""):"";
+  setCur(loan?loan.cur:"Rs");$("#lErr").textContent="";
+  const seen=[];for(const l of [...S.loans.values()].sort((a,b)=>(b.date||"").localeCompare(a.date||"")))if(!seen.includes(l.personId)&&S.people.has(l.personId))seen.push(l.personId);
+  $("#nameChips").replaceChildren(...(loan||personId?[]:seen.slice(0,5).map(pid=>el("button",{type:"button",class:"chip",onclick:()=>{$("#lWho").value=pid;syncWho();$("#lAmt").focus()}},S.people.get(pid).name))));
+  openSheet($("#dLend"));icons();if(personId&&!loan)$("#lAmt").focus();
+}
+$("#fLend").addEventListener("submit",e=>{
+  e.preventDefault();
+  let who=$("#lWho").value;const amt=parseFloat($("#lAmt").value);
+  if(!who)return $("#lErr").textContent="Choose who you lent to.";
+  if(who==="__new"){const nm=$("#lNew").value.trim();if(!nm)return $("#lErr").textContent="Enter the new person's name.";who=findPerson(nm)||addPerson(nm)}
+  if(!(amt>0))return $("#lErr").textContent="Enter an amount above zero.";
+  const data={personId:who,amount:amt,cur:lendCur,date:$("#lDate").value||null,note:$("#lNote").value.trim()};
+  const id=editing||newId("l");const nm=S.people.get(who).name;
+  put("loans",id,data);closeSheet($("#dLend"));
+  if(editing){closeSheet($("#dDet"));toast("Loan updated")}else{S.open.add(who);render();toast(`Lent ${fmt(data.cur,amt)} to ${nm}`,()=>remove("loans",id))}
+  if($("#dPeople").open)renderPeople();
+});
+
+/* ---------- pay ---------- */
+let payEditing=null;
+const payBack=l=>{const pe=payEditing&&S.pays.get(payEditing);return pe&&pe.loanId===l.id?+pe.amount||0:0};
+function openPay(loanId,payId){
+  payEditing=payId||null;const pe=payId&&S.pays.get(payId);
+  const open=computed().filter(l=>l.bal>0||(pe&&l.id===pe.loanId)).sort((a,b)=>a.name.localeCompare(b.name)||(b.date||"").localeCompare(a.date||""));
+  if(!open.length)return toast("Nobody owes you anything right now.");
+  const by=new Map();for(const l of open){if(!by.has(l.name))by.set(l.name,[]);by.get(l.name).push(l)}
+  $("#pLoan").replaceChildren(el("option",{value:""},"Choose who paid"),...[...by].map(([n,ls])=>ls.length===1
+    ?el("option",{value:ls[0].id},`${n} — ${fmt(ls[0].cur,ls[0].bal+payBack(ls[0]))}`)
+    :el("optgroup",{label:n},ls.map(l=>el("option",{value:l.id},`${n} — ${fmt(l.cur,l.bal+payBack(l))}${l.date?" ("+fdate(l.date)+")":""}`)))));
+  $("#pLoan").value=pe?pe.loanId:(loanId||"");$("#pDate").value=pe?(pe.date||""):today();$("#pNote").value=pe?(pe.note||""):"";$("#pErr").textContent="";
+  $("#payTitle").textContent=pe?"Edit payment":"Got paid";$("#paySave").textContent=pe?"Save":"Save payment";
+  fillPay();if(pe)$("#pAmt").value=pe.amount;openSheet($("#dPay"));icons();
+}
+function fillPay(){
+  const l=computed().find(x=>x.id===$("#pLoan").value),bal=l?Math.round((l.bal+payBack(l))*100)/100:0;
+  $("#pAmt").value=l?bal:"";
+  $("#pQuick").replaceChildren(...(l?[["All of it",bal],["Half",Math.round(bal/2*100)/100]].map(([t,v])=>el("button",{type:"button",class:"chip",onclick:()=>$("#pAmt").value=v},`${t} · ${fmt(l.cur,v)}`)):[]));
+}
+$("#pLoan").addEventListener("change",fillPay);
+$("#fPay").addEventListener("submit",e=>{
+  e.preventDefault();
+  const loanId=$("#pLoan").value,amt=parseFloat($("#pAmt").value);
+  if(!loanId)return $("#pErr").textContent="Choose who paid.";
+  if(!(amt>0))return $("#pErr").textContent="Enter an amount above zero.";
+  const ln=S.loans.get(loanId),id=payEditing||newId("p"),prev=payEditing&&S.pays.get(payEditing);
+  put("payments",id,{loanId,amount:amt,date:$("#pDate").value||null,note:$("#pNote").value.trim()});
+  closeSheet($("#dPay"));if($("#dDet").open)openDetail(loanId);
+  if(prev)toast("Payment updated",()=>{put("payments",id,prev);if($("#dDet").open)openDetail(prev.loanId)});
+  else toast(`${pname(ln)} paid ${fmt(ln.cur,amt)}`,()=>remove("payments",id));
+});
+
+/* ---------- detail ---------- */
+let detId=null,armed=false;
+function openDetail(id){
+  const l=computed().find(x=>x.id===id);if(!l)return;
+  detId=id;armed=false;$("#detDel").classList.remove("armed");$("#detDel").querySelector("span").textContent="Delete loan";
+  $("#detWho").replaceChildren(avatar(l.name,l.personId,44),el("div",{},el("h2",{},l.name),el("div",{class:"sub"},S.people.get(l.personId)?.phone||"Loan details")));
+  const pct=l.amount?Math.min(100,Math.round(l.paid/l.amount*100)):0;
+  const status=l.wo>0?el("span",{class:"pill n"},ic("ban"),`Written off ${fdate(l.writtenOff)} · ${fmt(l.cur,l.wo)} not repaid`)
+    :l.bal<=0?el("span",{class:"pill g"},ic("circle-check"),"Fully paid"):l.paid>0?el("span",{class:"pill n"},`${fmt(l.cur,l.bal)} still owed · ${pct}% repaid`):el("span",{class:"pill r"},"Nothing paid yet");
+  $("#detBody").replaceChildren(
+    el("div",{},el("div",{class:"dbig"},fmt(l.cur,l.amount)),el("div",{class:"sub"},["Lent "+(fdate(l.date)||"(no date)"),l.note].filter(Boolean).join(" · "))),
+    el("div",{},status),
+    el("div",{class:"stack"},l.paid>0?el("span",{style:`flex:${Math.min(l.paid,l.amount)};background:var(--teal)`}):null,l.bal>0?el("span",{style:`flex:${l.bal};background:var(--orange)`}):null,l.wo>0?el("span",{style:`flex:${l.wo};background:var(--line2)`}):null),
+    l.ps.length?el("div",{class:"hist"},l.ps.map(p=>el("div",{class:"hrow"},
+      el("button",{class:"hedit",type:"button",onclick:()=>openPay(id,p.id)},el("div",{style:"font-weight:600"},fmt(l.cur,p.amount)),el("div",{class:"sub"},[fdate(p.date)||"No date",p.note].filter(Boolean).join(" · "))),
+      el("div",{class:"hacts"},el("button",{class:"rm ed",type:"button","aria-label":"Edit payment",onclick:()=>openPay(id,p.id)},ic("pencil")),
+      el("button",{class:"rm",type:"button","aria-label":"Remove payment",onclick:()=>{remove("payments",p.id);openDetail(id);toast("Payment removed",()=>{put("payments",p.id,{loanId:p.loanId,amount:p.amount,date:p.date,note:p.note||""});if($("#dDet").open)openDetail(id)})}},ic("trash-2"))))))
+      :el("div",{class:"sub"},"No payments yet."));
+  $("#detPay").hidden=l.bal<=0;
+  $("#detWo").hidden=!(l.bal>0);$("#woHint").hidden=!(l.bal>0);$("#detRestore").hidden=!(l.wo>0);
+  if(!$("#dDet").open)openSheet($("#dDet"));icons();
+}
+$("#detPay").onclick=()=>openPay(detId);
+$("#detWo").onclick=()=>{
+  const l=S.loans.get(detId),id=detId;put("loans",id,{...l,writtenOff:today()});openDetail(id);
+  toast(`Wrote off ${pname(l)}'s loan`,()=>{const c={...S.loans.get(id)};delete c.writtenOff;put("loans",id,c);if($("#dDet").open)openDetail(id)});
+};
+$("#detRestore").onclick=()=>{
+  const id=detId,c={...S.loans.get(id)};const was=c.writtenOff;delete c.writtenOff;put("loans",id,c);openDetail(id);
+  toast("Loan restored",()=>{put("loans",id,{...S.loans.get(id),writtenOff:was});if($("#dDet").open)openDetail(id)});
+};
+$("#detEdit").onclick=()=>openLend({id:detId,...S.loans.get(detId)});
+$("#detDel").onclick=async()=>{
+  const id=detId,loan=S.loans.get(id),ps=[...S.pays].filter(([,p])=>p.loanId===id);
+  if(!await confirmSheet({title:`Delete ${pname(loan)}'s loan?`,msg:`${fmt(loan.cur,loan.amount)} loan`+(ps.length?` and its ${ps.length} payment${ps.length>1?"s":""}`:"")+" will be removed."}))return;
+  for(const[pid]of ps)S.pays.delete(pid);remove("loans",id);closeSheet($("#dDet"));
+  toast(`Deleted ${pname(loan)}'s loan`,()=>{S.loans.set(id,loan);for(const[pid,p]of ps)S.pays.set(pid,p);persist();render()});
+};
+
+/* ---------- people ---------- */
+function owedBy(pid){const o={};for(const l of computed())if(l.personId===pid&&l.bal>0)o[l.cur]=(o[l.cur]||0)+l.bal;return o}
+function renderPeople(){
+  const ppl=[...S.people].sort((a,b)=>a[1].name.localeCompare(b[1].name));
+  $("#plist").replaceChildren(...(ppl.length?ppl.map(([id,p])=>{
+    const o=owedBy(id),n=[...S.loans.values()].filter(l=>l.personId===id).length;
+    return el("button",{class:"prow",type:"button",onclick:()=>openPerson(id)},avatar(p.name,id),
+      el("div",{class:"pi"},el("div",{class:"pn"},p.name),el("div",{class:"ps"},[p.phone,n?`${n} loan${n>1?"s":""}`:"No loans yet"].filter(Boolean).join(" · "))),
+      el("div",{class:"pa"},Object.keys(o).length?Object.entries(o).sort().reverse().map(([c,v])=>el("div",{class:"m"},fmt(c,v))):el("div",{class:"m ok"},n?"Settled":"")),el("span",{class:"chev"},ic("chevron-right")));
+  }):[el("div",{class:"empty"},"No people yet. Add someone above.")]));icons();
+}
+function openPeople(){$("#newPerson").value="";$("#npErr").textContent="";renderPeople();openSheet($("#dPeople"));icons()}
+$("#fAddPerson").addEventListener("submit",e=>{
+  e.preventDefault();const nm=$("#newPerson").value.trim();
+  if(!nm)return $("#npErr").textContent="Enter a name.";
+  if(findPerson(nm))return $("#npErr").textContent=`${nm} is already in your list.`;
+  addPerson(nm);persist();render();renderPeople();$("#newPerson").value="";$("#npErr").textContent="";toast(`Added ${nm}`);
+});
+let peId=null,peArmed=false;
+function openPerson(id){
+  const p=S.people.get(id);if(!p)return;peId=id;peArmed=false;$("#peDel").classList.remove("armed");
+  const o=owedBy(id),n=[...S.loans.values()].filter(l=>l.personId===id).length;
+  $("#peHead").replaceChildren(avatar(p.name,id,76),el("div",{},el("div",{class:"pn",style:"font-size:18px;font-weight:600"},p.name),
+    el("div",{class:"sub"},n?`${n} loan${n>1?"s":""}`:"No loans yet"),
+    Object.keys(o).length?el("div",{class:"owe-line"},Object.entries(o).sort().reverse().map(([c,v])=>fmt(c,v)).join(" · ")+" owed"):(n?el("div",{class:"settled-line"},"All settled"):null)));
+  $("#peName").value=p.name;$("#pePhone").value=p.phone||"";$("#peNote").value=p.note||"";$("#peErr").textContent="";
+  $("#peDelTxt").textContent=[...S.loans.values()].some(l=>l.personId===id)?"Delete person and all their loans":"Delete person";
+  openSheet($("#dPerson"));icons();
+}
+$("#fPerson").addEventListener("submit",e=>{
+  e.preventDefault();const nm=$("#peName").value.trim();
+  if(!nm)return $("#peErr").textContent="Enter a name.";
+  const other=findPerson(nm);if(other&&other!==peId)return $("#peErr").textContent=`${nm} is already in your list.`;
+  S.people.set(peId,{name:nm,phone:$("#pePhone").value.trim(),note:$("#peNote").value.trim()});
+  persist();render();if($("#dPeople").open)renderPeople();closeSheet($("#dPerson"));toast("Saved");
+});
+$("#peDel").onclick=async()=>{
+  const nm=S.people.get(peId).name,ids=[...S.loans].filter(([,l])=>l.personId===peId).map(([id])=>id);
+  if(!await confirmSheet({title:`Delete ${nm}?`,msg:ids.length?`Their ${ids.length} loan${ids.length>1?"s":""} and payments will be deleted too.`:"They have no loans."}))return;
+  const prev=snapshot();
+  for(const[pid,p]of [...S.pays])if(ids.includes(p.loanId))S.pays.delete(pid);
+  for(const id of ids)S.loans.delete(id);
+  S.people.delete(peId);persist();render();if($("#dPeople").open)renderPeople();closeSheet($("#dPerson"));
+  toast(`Deleted ${nm}`,()=>{loadData(prev);persist();render();if($("#dPeople").open)renderPeople()});
+};
+
+/* ---------- wiring ---------- */
+["#bLend","#bLend2"].forEach(s=>$(s).onclick=()=>openLend());
+["#bPay","#bPay2"].forEach(s=>$(s).onclick=()=>openPay());
+$("#bPeople").onclick=openPeople;
+document.querySelectorAll("#segFilter button").forEach(b=>b.onclick=()=>{setFilter(b.dataset.f);render()});
+function segWire(id,fn){document.querySelectorAll(id+" button").forEach(b=>b.onclick=()=>{document.querySelectorAll(id+" button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fn(b.dataset.v);render()})}
+$("#q").addEventListener("input",e=>{S.q=e.target.value;render()});
+
+/* ---------- backup: export / import live in app.js ---------- */
+
+/* ---------- start ---------- */
+(function(){
+  startBook();
+  const act=new URLSearchParams(location.search).get("action");
+  if(act==="lend")openLend();else if(act==="pay")openPay();
+  if(act)history.replaceState(null,"",location.pathname);
+})();
+</script>
+<script src="/app.js"></script>
+</body>
+</html>
