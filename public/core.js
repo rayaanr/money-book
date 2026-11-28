@@ -38,8 +38,9 @@ function persist(){if(window.dataChanged)dataChanged();saveSoon();SYNC.dirty=tru
 
 /* ---------- cloud sync (Cloudflare) ---------- */
 const API=BOOK==="salary"?"/api/data?book=salary":"/api/data";
-const SYNC={version:0,dirty:false,busy:false,again:false,timer:null,mode:"cloud",email:""};
-function loadMeta(){try{const m=JSON.parse(localStorage.getItem(KEY+"-sync")||"{}");SYNC.version=m.version||0;SYNC.dirty=!!m.dirty}catch{}}
+const EMAIL_KEY="loan-book-v1-email"; // last signed-in account, so your avatar shows before the first load
+const SYNC={version:0,dirty:false,busy:false,again:false,timer:null,mode:"cloud",email:"",state:"",retry:null,retryMs:0,lastCheck:0};
+function loadMeta(){try{const m=JSON.parse(localStorage.getItem(KEY+"-sync")||"{}");SYNC.version=m.version||0;SYNC.dirty=!!m.dirty;SYNC.email=SYNC.email||localStorage.getItem(EMAIL_KEY)||""}catch{}}
 function saveMeta(){try{localStorage.setItem(KEY+"-sync",JSON.stringify({version:SYNC.version,dirty:SYNC.dirty}))}catch{}}
 function setStatus(kind){
   const box=$("#syncLine");box.className="sync";
@@ -51,6 +52,21 @@ function setStatus(kind){
   box.replaceChildren(...[svgIcon(icon),text,kind==="auth"?el("button",{type:"button",onclick:()=>{location.href=location.pathname+"?fresh="+Date.now()}},"Sign in again"):null].filter(Boolean));
   $("#bSignOut").hidden=SYNC.mode!=="cloud";
   $("#setDot").hidden=!(kind==="auth"||kind==="error");
+  SYNC.state=kind;
+  if(kind==="synced"){clearTimeout(SYNC.retry);SYNC.retry=null;SYNC.retryMs=0}
+  paintSyncBar(kind);
+}
+// a banner under the header whenever your changes are stuck on this device, plus a badge on the installed app's icon
+function paintSyncBar(kind){
+  let bar=$("#syncBar");
+  if(!bar){const main=$("main.page");if(!main)return;bar=el("div",{id:"syncBar",class:"syncbar",role:"status",hidden:""});main.before(bar)}
+  // a single failed save is normal on a bad connection; only say so after a few retries (~35s) have failed
+  const stuck=kind==="auth"||(kind==="error"&&SYNC.dirty&&SYNC.retryMs>=20000);
+  bar.hidden=!stuck;
+  if(stuck)bar.replaceChildren(svgIcon(kind==="auth"?"lock":"cloud-off"),
+    el("span",{},kind==="auth"?"You're signed out. New changes are only on this device and won't reach your other devices.":"Couldn't save to your account. Changes are only on this device for now · retrying"),
+    kind==="auth"?el("button",{type:"button",onclick:()=>{flushSave();location.href=location.pathname+"?fresh="+Date.now()}},"Sign in again"):null);
+  try{if(stuck)navigator.setAppBadge&&navigator.setAppBadge();else if(kind==="synced")navigator.clearAppBadge&&navigator.clearAppBadge()}catch{}
 }
 async function api(method,body){
   const res=await fetch(API,{method,credentials:"same-origin",redirect:"manual",cache:"no-store",
@@ -62,8 +78,23 @@ async function api(method,body){
 function handleErr(e){
   if(e&&e.code==="auth")setStatus("auth");
   else if(e&&e.code==="noapi"){SYNC.mode="local";setStatus("local")}
-  else setStatus(navigator.onLine?"error":"offline");
+  else{setStatus(navigator.onLine?"error":"offline");scheduleRetry()}
 }
+// failed saves and loads try again on their own: 5s, 10s, 20s … up to every 5 minutes
+function scheduleRetry(){
+  if(SYNC.mode!=="cloud"||SYNC.retry)return;
+  SYNC.retryMs=Math.min(SYNC.retryMs?SYNC.retryMs*2:5000,300000);
+  SYNC.retry=setTimeout(()=>{SYNC.retry=null;SYNC.dirty?push():pull()},SYNC.retryMs);
+}
+// fetch changes made on your other devices while this page stays open: every 30s while it's on screen,
+// and whenever its window gets focus. Skipped while a sheet is open so a form isn't redrawn under you.
+function checkNow(){
+  if(SYNC.mode!=="cloud"||SYNC.busy||SYNC.state==="auth"||document.hidden||document.querySelector("dialog[open]"))return;
+  if(Date.now()-SYNC.lastCheck<5000)return;
+  SYNC.lastCheck=Date.now();SYNC.dirty?push():pull();
+}
+setInterval(checkNow,30000);
+addEventListener("focus",checkNow);
 function mergeSnap(remote,local){const out={};for(const k of new Set([...Object.keys(remote||{}),...Object.keys(local||{})]))out[k]={...(remote&&remote[k]||{}),...(local&&local[k]||{})};return out}
 function schedulePush(){if(SYNC.mode!=="cloud")return;setStatus("saving");clearTimeout(SYNC.timer);SYNC.timer=setTimeout(push,700)}
 async function push(){
@@ -81,7 +112,7 @@ async function push(){
 async function pull(){
   if(SYNC.mode!=="cloud")return;
   try{
-    const r=await api("GET");const j=await r.json();SYNC.email=j.email||"";
+    const r=await api("GET");const j=await r.json();SYNC.email=j.email||"";try{if(j.email)localStorage.setItem(EMAIL_KEY,j.email)}catch{}
     if(j.data&&!SYNC.dirty&&j.version===SYNC.version)return setStatus("synced");
     if(j.data){
       if(SYNC.dirty){loadData(mergeSnap(j.data,snapshot()));SYNC.version=j.version;saveLocal();saveMeta();render();await push()}
@@ -143,7 +174,7 @@ function startBook(){
   if(location.protocol==="file:")SYNC.mode="local";
   icons();render();setStatus(SYNC.mode==="local"?"local":"loading");pull();
 }
-$("#bSignOut").addEventListener("click",()=>{try{for(const k of["salary-book-v1","salary-book-v1-sync","loan-book-v1","loan-book-v1-sync"])localStorage.removeItem(k)}catch{}});
+$("#bSignOut").addEventListener("click",()=>{try{for(const k of["salary-book-v1","salary-book-v1-sync","loan-book-v1","loan-book-v1-sync",EMAIL_KEY])localStorage.removeItem(k)}catch{}});
 
 /* ---------- PWA ---------- */
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))}
