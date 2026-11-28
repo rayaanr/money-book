@@ -1,4 +1,4 @@
-/* Layout: dashboard of big rounded cards on a soft grey ground. Two balance cards, a chart and recent activity, then the full loans list. */
+/* Money Book styles shared by both pages: big rounded cards on a soft grey ground, bottom sheets, and the dark theme. */
 :root{
   --bg:#EFEFEE; --card:#FFFFFF; --sunk:#F5F5F4; --line:#ECECEA; --line2:#E2E2DF;
   --fg:#18181B; --fg2:#3F3F46; --muted:#8A8A90;
@@ -57,8 +57,6 @@ svg.lucide{width:18px;height:18px;flex:none}
 .btn.icon{padding:10px;width:42px}
 
 /* cards */
-.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
-@media (max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--shadow);padding:24px 26px 26px;display:flex;flex-direction:column;gap:18px;min-width:0}
 .ch{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
 .ct{font-size:16px;color:var(--fg2);font-weight:500;display:flex;align-items:center;gap:7px}
@@ -94,41 +92,19 @@ svg.lucide{width:18px;height:18px;flex:none}
 .pill.g{background:var(--green-bg);color:var(--green)}
 .pill.r{background:var(--red-bg);color:var(--red)}
 .pill.n{background:var(--sunk);color:var(--muted)}
-.ghost{border:1px solid var(--line2);background:var(--card);border-radius:14px;padding:8px 16px;font-size:14.5px;font-weight:500;box-shadow:0 1px 2px rgba(0,0,0,.04);white-space:nowrap}
-.hr{height:1px;background:var(--line)}
-.hr.dash{background:none;border-top:1.5px dashed var(--line2);height:0}
 .rows{display:flex;flex-direction:column;gap:14px}
-.r3{display:grid;grid-template-columns:1fr auto 92px;align-items:center;gap:12px;font-size:15.5px}
-.r3 .k{color:var(--fg2)}
-.r3 .v{color:var(--fg2);text-align:right}
-.r3 .d{display:flex;align-items:center;justify-content:flex-end;gap:4px;color:var(--fg2)}
-.r3 .d svg.lucide{width:17px;height:17px}
 .up{color:var(--green)} .down{color:var(--red)}
 .stack{display:flex;gap:6px;height:12px}
 .stack span{border-radius:999px;min-width:6px;flex-basis:0;transition:flex-grow .7s var(--ease)}
-.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;color:var(--fg2)}
-.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:7px;vertical-align:0}
 
 /* segmented */
 .seg{display:flex;border:1px solid var(--line2);border-radius:13px;overflow:hidden;background:var(--card)}
 .seg button{transition:background-color .2s,color .2s;flex:1;border:0;background:none;padding:8px 14px;font-size:14px;font-weight:500;color:var(--muted)}
 .seg button+button{border-left:1px solid var(--line2)}
 .seg button[aria-pressed="true"]{background:var(--sunk);color:var(--fg)}
-.segs{display:flex;gap:10px;flex-wrap:wrap}
-.segs .seg{flex:1;min-width:150px}
-
-/* chart */
-.chart{width:100%;height:auto;display:block;overflow:visible}
-.chart text{fill:var(--muted);font-size:13px;font-family:var(--font);letter-spacing:.06em}
-.chart .grid-l{stroke:var(--line);stroke-width:1}
-.chart-wrap{border:1px solid var(--line);border-radius:16px;overflow:hidden}
-.chart-empty{padding:40px 0;text-align:center;color:var(--muted);font-size:14px}
 
 /* activity */
 .act{display:flex;flex-direction:column}
-.act-h{display:grid;grid-template-columns:1fr auto;font-size:14px;color:var(--muted);padding-bottom:8px}
-.arow{display:flex;align-items:center;gap:12px;padding:11px 0}
-.arow+.arow{border-top:1px solid var(--line)}
 .aic{width:36px;height:36px;border-radius:12px;display:grid;place-items:center;flex:none}
 .aic.lend{background:var(--orange-soft);color:var(--orange)}
 .aic.pay{background:var(--green-bg);color:var(--green)}
@@ -206,9 +182,6 @@ svg.lucide{width:18px;height:18px;flex:none}
 .empty{padding:34px 10px;text-align:center;color:var(--muted)}
 #bSet{position:relative}
 .dot{position:absolute;top:7px;right:7px;width:9px;height:9px;border-radius:50%;background:var(--red);border:2px solid var(--card)}
-.setstat{background:var(--sunk);border-radius:16px;padding:12px 14px;font-size:14px;color:var(--fg2)}
-.setlist{display:flex;flex-direction:column;gap:8px}
-.setlist .btn{justify-content:flex-start;padding:13px 16px}
 a.btn{text-decoration:none}
 .sync{display:inline-flex;align-items:center;gap:7px;flex-wrap:wrap}
 .sync svg.lucide{width:16px;height:16px}
@@ -226,9 +199,7 @@ a.btn{text-decoration:none}
   .card{padding:20px 20px 22px;border-radius:24px}
   .big .n{font-size:28px}
   .big .n small{font-size:18px}
-  .big .sep{height:24px}
   .loans{margin:0 12px}
-  .r3{grid-template-columns:1fr auto 80px;font-size:14.5px}
 }
 
 /* sheets */
@@ -285,7 +256,7 @@ dialog.nested .sh .back+*{flex:1;min-width:0}
 
 /* pointer and touch */
 @media (hover:hover){
-  .btn:hover,.ghost:hover,.plist .prow:hover,.chip:hover{background:var(--sunk)}
+  .btn:hover,.plist .prow:hover,.chip:hover{background:var(--sunk)}
   .list .person:not(.open):hover{background:var(--sunk);border-radius:18px}
   .list .person:hover,.list .person:hover+.person{border-top-color:transparent}
   .btn.dark:hover{opacity:.9;background:var(--ink)}
@@ -293,8 +264,8 @@ dialog.nested .sh .back+*{flex:1;min-width:0}
   .rm.ed:hover{color:var(--fg);background:var(--sunk)}
   .danger:not(.armed):hover{background:var(--red-bg)}
 }
-.btn:active,.ghost:active,.prow:active,.chip:active,.chipbtn:active,.markpaid:active,.seg button:active{transform:scale(.97)}
-.btn,.ghost,.prow,.chip,.chipbtn,.markpaid,.rm,.danger{transition:transform .1s,background-color .15s,border-color .15s,color .15s}
+.btn:active,.prow:active,.chip:active,.chipbtn:active,.markpaid:active,.seg button:active{transform:scale(.97)}
+.btn,.prow,.chip,.chipbtn,.markpaid,.rm,.danger{transition:transform .1s,background-color .15s,border-color .15s,color .15s}
 @media (pointer:coarse){
   .markpaid,.chipbtn{min-height:40px;padding-inline:14px}
   .chip{min-height:38px;padding-inline:14px}
@@ -428,13 +399,7 @@ dialog.small{max-width:420px}
 .choice:active{transform:scale(.98)}
 @media (hover:hover){.choice:hover{background:var(--sunk)}}
 
-/* ---------- account card in settings ---------- */
-.acct{display:flex;flex-direction:column;gap:14px;background:var(--sunk);border-radius:20px;padding:14px}
-.acct-h{display:flex;align-items:center;gap:12px;min-width:0}
-.acct-av{width:46px;height:46px;border-radius:50%;flex:none;display:grid;place-items:center;font-weight:600;font-size:18px;color:#fff;background:linear-gradient(135deg,#F7A256,#E2601C)}
-.acct-i{min-width:0;display:flex;flex-direction:column;gap:2px}
-.acct-e{font-weight:600;font-size:15.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.acct .sync{font-size:13px;color:var(--muted)}
+/* ---------- settings: your data ---------- */
 .acct-g{display:flex;flex-wrap:wrap;gap:8px}
 .acct-g .btn{flex:1 1 calc(50% - 4px);padding:11px 12px}
 .btn.signout{color:var(--red);border-color:color-mix(in srgb,var(--red) 50%,transparent)}
