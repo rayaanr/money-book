@@ -18,6 +18,7 @@ const ICON={trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2
   hand:'<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/>',
   layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
   lock:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>'};
 const svg=n=>`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -104,7 +105,7 @@ const KINDS=[{v:"salary",label:"Salary",sub:"Sources and payments",icon:"wallet"
 async function readBook(b){
   if(b===BOOK)return snapshot();
   if(SYNC.mode==="cloud"){try{const r=await fetch(BOOKS[b].api,{credentials:"same-origin",cache:"no-store",redirect:"manual"});
-    if(r.ok&&(r.headers.get("content-type")||"").includes("json")){const j=await r.json();if(j.data)return j.data}}catch{}}
+    if(r.ok&&(r.headers.get("content-type")||"").includes("json")){const j=await r.json();if(j.data)return stripTomb(j.data)}}catch{}}
   try{return JSON.parse(localStorage.getItem(BOOKS[b].key))}catch{return null}
 }
 // replace the other page's data: in your account when online, and in this device's copy so that page opens with it
@@ -175,7 +176,7 @@ document.querySelectorAll(".tabs a").forEach(a=>a.addEventListener("click",e=>{
 }));
 addEventListener("pageshow",()=>root.classList.remove("leaving","to-salary","to-loans"));
 if(document.prerendering)document.addEventListener("prerenderingchange",()=>{
-  try{const d=JSON.parse(localStorage.getItem(KEY));if(d){loadData(d);render()}}catch{}
+  try{const d=JSON.parse(localStorage.getItem(KEY));if(d){loadData(d);resetIds();render()}loadTomb()}catch{}
   loadMeta();pull();
 },{once:true});
 
@@ -190,6 +191,30 @@ if("serviceWorker" in navigator){
   });
 }
 if(new URLSearchParams(location.search).has("fresh"))history.replaceState(null,"",location.pathname);
+
+/* ---------- version history ---------- */
+// your account keeps a copy of this book from each hour you made changes, for 30 days; restoring one
+// replaces what's there now (and can be undone straight after)
+const HIST_API="/api/history"+(BOOK==="salary"?"?book=salary":"");
+const histUrl=id=>HIST_API+(HIST_API.includes("?")?"&":"?")+"id="+encodeURIComponent(id);
+const NOUN={people:["person","people"],loans:["loan","loans"],payments:["payment","payments"],sources:["source","sources"],entries:["payment","payments"]};
+const countLine=c=>Object.entries(c||{}).map(([k,n])=>`${n} ${(NOUN[k]||[k,k])[n===1?0:1]}`).join(" · ")||"Empty";
+const whenLine=iso=>{const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})};
+async function getJson(u){const r=await fetch(u,{credentials:"same-origin",cache:"no-store",redirect:"manual"});
+  if(!r.ok||!(r.headers.get("content-type")||"").includes("json"))throw new Error(String(r.status));return r.json()}
+{const hb=el("button",{class:"btn",id:"bHistory",type:"button"});hb.innerHTML=svg("clock")+"Earlier versions";$("#bImport").after(hb);
+hb.onclick=async()=>{
+  let list;try{list=(await getJson(HIST_API)).versions||[]}catch{return toast("Couldn't load earlier versions. Check you're online and signed in.")}
+  if(!list.length)return toast("No earlier versions yet. One is kept each hour you make changes.");
+  const id=await chooseSheet(`Earlier ${BOOK==="salary"?"salary":"loans"}`,list.slice(0,48).map(v=>({v:v.id,label:whenLine(v.savedAt||v.id),sub:countLine(v.counts),icon:"clock"})));
+  if(!id)return;
+  let old;try{old=await getJson(histUrl(id))}catch{return toast("Couldn't load that version. Try again.")}
+  if(!await confirmSheet({title:"Restore this version?",icon:"clock",ok:"Restore",
+    msg:`Your ${BOOK==="salary"?"salary":"loans"} go back to how they were on ${whenLine((list.find(v=>v.id===id)||{}).savedAt||id)}: ${countLine(Object.fromEntries(Object.entries(stripTomb(old.data)||{}).map(([k,o])=>[k,Object.keys(o||{}).length])))}.`}))return;
+  closeSheet($("#dSet"));
+  const prev=snapshot();loadData(stripTomb(old.data)||SEED);if(window.afterImport)afterImport();persist();render();
+  toast("Restored",()=>{loadData(prev);persist();render()});
+};}
 
 /* ---------- account card ---------- */
 function paintAccount(){

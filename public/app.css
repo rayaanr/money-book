@@ -490,6 +490,8 @@ html.leaving .tabs a{background:none!important}
 
 /* ---------- profile: avatar button in the header, page-like panel ---------- */
 .top .prof-btn{border-radius:50%;padding:0;overflow:visible;border:2px solid var(--card);box-shadow:0 1px 3px rgba(0,0,0,.12)}
+/* sync-problem dot: a badge sitting on the avatar's top-right edge, ringed in the page colour */
+.top .prof-btn .dot{top:-3px;right:-3px;width:13px;height:13px;border:2.5px solid var(--bg);z-index:1}
 .hdr-av{width:100%;height:100%;border-radius:50%;display:grid;place-items:center;font-weight:600;font-size:16px;color:#fff;background:linear-gradient(135deg,#F7A256,#E2601C)}
 .prof{display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:6px 0 4px}
 .prof-av{width:76px;height:76px;border-radius:50%;display:grid;place-items:center;font-size:30px;font-weight:600;color:#fff;background:linear-gradient(135deg,#F7A256,#E2601C);box-shadow:0 8px 24px rgba(226,96,28,.3);margin-bottom:8px}

@@ -23,21 +23,60 @@ export default {
       if (text.length > 2_000_000) return json({ error: "Too large" }, 413);
       let body;
       try { body = JSON.parse(text); } catch { return json({ error: "Bad JSON" }, 400); }
-      if (!body || typeof body.data !== "object" || typeof body.baseVersion !== "number") {
+      if (!body || !body.data || typeof body.data !== "object" || Array.isArray(body.data) || typeof body.baseVersion !== "number") {
         return json({ error: "Expected { baseVersion, data }" }, 400);
       }
       const stored = await env.LOANS.get(key, "json");
       const current = stored?.version || 0;
       // Another device saved first: send its copy back so the app can merge and retry.
       if (body.baseVersion !== current) return json({ version: current, data: stored?.data || null }, 409);
-      const next = { version: current + 1, updatedAt: new Date().toISOString(), data: body.data };
+      // Version history: the first save in each hour keeps a copy of what it replaces, for 30 days.
+      // The hour of the last copy is remembered on the record itself, so this costs no extra read.
+      const hour = new Date().toISOString().slice(0, 13);
+      let histHour = stored?.histHour;
+      if (stored?.data && stored.histHour !== hour) {
+        histHour = hour;
+        await env.LOANS.put(`hist:${key}:${stored.updatedAt || hour}`, JSON.stringify(stored), {
+          expirationTtl: HISTORY_DAYS * 86400,
+          metadata: { version: stored.version, savedAt: stored.updatedAt || null, counts: counts(stored.data) },
+        });
+      }
+      const next = { version: current + 1, updatedAt: new Date().toISOString(), histHour, data: body.data };
       await env.LOANS.put(key, JSON.stringify(next));
       return json({ version: next.version });
+    }
+
+    // GET /api/history lists earlier versions, newest first; ?id=<savedAt> returns one of them.
+    if (url.pathname === "/api/history" && request.method === "GET") {
+      const prefix = `hist:${key}:`;
+      const id = url.searchParams.get("id");
+      if (id) {
+        const old = await env.LOANS.get(prefix + id, "json");
+        return old ? json({ id, version: old.version, data: old.data }) : json({ error: "Not found" }, 404);
+      }
+      const items = [];
+      let cursor;
+      do {
+        const page = await env.LOANS.list({ prefix, cursor });
+        for (const k of page.keys) items.push({ id: k.name.slice(prefix.length), ...(k.metadata || {}) });
+        cursor = page.list_complete ? null : page.cursor;
+      } while (cursor);
+      items.sort((a, b) => (a.id < b.id ? 1 : -1));
+      return json({ versions: items });
     }
 
     return json({ error: "Not found" }, 404);
   },
 };
+
+const HISTORY_DAYS = 30;
+
+// how many items each part of a book holds, e.g. { loans: 12, people: 7, payments: 30 }
+function counts(data) {
+  const out = {};
+  for (const [k, v] of Object.entries(data || {})) if (k !== "_deleted" && v && typeof v === "object") out[k] = Object.keys(v).length;
+  return out;
+}
 
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
