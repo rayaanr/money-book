@@ -10,7 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ```
 npx wrangler dev        # local server on :8787 with simulated KV
-npx wrangler deploy     # deploy (Worker name "loan-book")
+npx wrangler deploy     # deploy by hand (Worker name "loan-book"); normally a push to main deploys via Workers Builds
 ```
 
 - Locally the API always returns 401, because there is no Cloudflare Access token. The app falls back to browser-only saving and shows "Your sign-in expired". UI work can be tested locally; cloud sync cannot.
@@ -21,7 +21,7 @@ npx wrangler deploy     # deploy (Worker name "loan-book")
 
 **Worker (`src/worker.js`)**
 - Serves `public/` and handles only `GET`/`PUT /api/data`.
-- Every API request must carry a valid Cloudflare Access login token. It's checked against `TEAM_DOMAIN` / `POLICY_AUD` from `wrangler.toml`, and the email inside it is the user identity.
+- Every API request must carry a valid Cloudflare Access login token. It's checked against the `TEAM_DOMAIN` / `POLICY_AUD` variables, and the email inside it is the user identity. Those two are set on the Worker in the Cloudflare dashboard, not in `wrangler.toml` (`keep_vars = true` keeps them across deploys); until both are set the API refuses everything.
 - KV binding `LOANS` stores:
   - loans at `book:<email>`
   - salary at `salary:<email>`, selected with `?book=salary`

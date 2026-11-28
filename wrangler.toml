@@ -1,6 +1,8 @@
 name = "loan-book"
 main = "src/worker.js"
 compatibility_date = "2025-01-01"
+# Keep the TEAM_DOMAIN / POLICY_AUD variables set in the dashboard when deploying (see the note further down).
+keep_vars = true
 
 # Gives the service worker a new version on every deploy, so phones pick up the update.
 [build]
@@ -11,23 +13,18 @@ command = "node scripts/stamp-sw.mjs"
 directory = "./public"
 binding = "ASSETS"
 
-# Where your loans are stored. Replace the id with the one printed by:
-#   npx wrangler kv namespace create LOANS
+# Where your loans and salary are stored. The Deploy to Cloudflare button creates your own store and
+# replaces this id; deploying by hand, use the id printed by: npx wrangler kv namespace create LOANS
 [[kv_namespaces]]
 binding = "LOANS"
 id = "21995883ccab439796a062786b0ab3c1"
 
-# From Cloudflare Zero Trust, after you set up Access (see README.md)
-[vars]
-TEAM_DOMAIN = "https://rayaanr.cloudflareaccess.com"
-POLICY_AUD = "2f48c63cc0c00a814e3ab0ca666dfa36c51d604c108bef974ad4359f487e53e7"
+# TEAM_DOMAIN and POLICY_AUD (from Cloudflare Access) are set as variables on the Worker in the Cloudflare
+# dashboard, not here, so this file stays the same for everyone who deploys it (see README.md, step 3).
+# keep_vars (at the top) stops a deploy from removing them. Until both are set, the data API refuses every request.
 
 # Preview builds (every branch and pull request gets its own preview link).
 # They use a separate, empty KV store, so a preview can never change your real loans or salary.
-[previews.vars]
-TEAM_DOMAIN = "https://rayaanr.cloudflareaccess.com"
-POLICY_AUD = "2f48c63cc0c00a814e3ab0ca666dfa36c51d604c108bef974ad4359f487e53e7"
-
 [[previews.kv_namespaces]]
 binding = "LOANS"
 id = "eee886f8e8414a6fb4af3b7871b9cb8c"
