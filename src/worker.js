@@ -42,7 +42,13 @@ export default {
 function json(obj, status = 200) {
   return new Response(JSON.stringify(obj), {
     status,
-    headers: { "content-type": "application/json", "cache-control": "no-store" },
+    headers: {
+      "content-type": "application/json",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      "referrer-policy": "no-referrer",
+      "content-security-policy": "default-src 'none'; frame-ancestors 'none'",
+    },
   });
 }
 
@@ -73,7 +79,11 @@ async function verifyAccess(request, env) {
   if (payload.iss !== team) return null;
   if (!payload.exp || payload.exp < now) return null;
 
-  if (Date.now() - certCache.at > 3600_000 || !certCache.keys.some((k) => k.kid === header.kid)) {
+  // Cloudflare's signing keys are kept for an hour. A token naming a key we don't have refreshes them,
+  // but at most once a minute, so made-up tokens can't make the Worker fetch the keys on every request.
+  const stale = Date.now() - certCache.at > 3600_000;
+  const unknownKid = !certCache.keys.some((k) => k.kid === header.kid);
+  if (stale || (unknownKid && Date.now() - certCache.at > 60_000)) {
     const res = await fetch(team + "/cdn-cgi/access/certs");
     if (!res.ok) return null;
     certCache = { at: Date.now(), keys: (await res.json()).keys || [] };
