@@ -194,7 +194,17 @@ if(new URLSearchParams(location.search).has("fresh"))history.replaceState(null,"
 function paintAccount(){
   const e=SYNC.email||"",letter=(e[0]||"M").toUpperCase();
   $("#acctEmail").textContent=e||(SYNC.mode==="local"?"This device":"Your account");
-  $("#acctAv").textContent=letter;$("#hdrAv").textContent=letter;
+  // signed in: your own cartoon avatar (same style as the people in Loans), seeded by your email;
+  // the letter stays until the picture has loaded, and offline the saved copy is used
+  const src=e?`https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(e)}&backgroundColor=ffdfbf,ffd5dc,d1d4f9,c0aede,b6e3f4,c8f0d8,fbe7a8&radius=50`:"";
+  for(const box of[$("#acctAv"),$("#hdrAv")]){
+    if(!box||(src&&box.dataset.src===src))continue;
+    box.dataset.src=src;box.classList.remove("has-img");box.textContent=letter;
+    if(!src)continue;
+    const img=new Image();img.alt="";img.decoding="async";
+    img.onload=()=>{if(box.dataset.src!==src)return;box.classList.add("has-img");box.replaceChildren(img)};
+    img.src=src;
+  }
 }
 // the two books at a glance on the profile page; the other one opens its tab
 function paintBooks(){
