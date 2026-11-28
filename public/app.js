@@ -195,10 +195,12 @@ if(new URLSearchParams(location.search).has("fresh"))history.replaceState(null,"
 function paintAccount(){
   const e=SYNC.email||"",letter=(e[0]||"M").toUpperCase();
   $("#acctEmail").textContent=e||(SYNC.mode==="local"?"This device":"Your account");
-  // signed in only: your own cartoon avatar (same style as the people in Loans), seeded by your email;
-  // the letter stays until the picture has loaded, and offline the saved copy is used
+  // signed in only: your own cartoon avatar (same style as the people in Loans). It's seeded by a SHA-256 hash
+  // of your email, so the avatar service never sees the address. The letter stays until the picture has loaded.
   const signedIn=e&&SYNC.mode==="cloud"&&SYNC.state!=="auth";
-  const src=signedIn?`https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(e)}&backgroundColor=ffdfbf,ffd5dc,d1d4f9,c0aede,b6e3f4,c8f0d8,fbe7a8&radius=50`:"";
+  const seed=signedIn?emailSeed(e):null;
+  if(signedIn&&!seeds.has(e))hashEmail(e).then(paintAccount);
+  const src=seed?`https://api.dicebear.com/9.x/micah/svg?seed=${seed}&backgroundColor=ffdfbf,ffd5dc,d1d4f9,c0aede,b6e3f4,c8f0d8,fbe7a8&radius=50`:"";
   for(const box of[$("#acctAv"),$("#hdrAv")]){
     if(!box||(src&&box.dataset.src===src))continue;
     box.dataset.src=src;box.classList.remove("has-img");box.textContent=letter;
@@ -207,6 +209,13 @@ function paintAccount(){
     img.onload=()=>{if(box.dataset.src!==src)return;box.classList.add("has-img");box.replaceChildren(img)};
     img.src=src;
   }
+}
+const seeds=new Map();
+function emailSeed(e){return seeds.get(e)||null}
+async function hashEmail(e){
+  if(seeds.has(e))return;
+  try{const d=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(e.trim().toLowerCase()));
+    seeds.set(e,[...new Uint8Array(d)].map(b=>b.toString(16).padStart(2,"0")).join(""))}catch{seeds.set(e,"")} // no hashing available: keep the letter
 }
 // the two books at a glance on the profile page; the other one opens its tab
 function paintBooks(){

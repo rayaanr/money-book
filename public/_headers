@@ -1,0 +1,9 @@
+# Security headers for every page and file (Cloudflare reads this file; it isn't served itself).
+# The pages use inline scripts and styles, so 'unsafe-inline' stays; everything else is locked to this site,
+# Google Fonts and the avatar service. The data API sets the same headers in src/worker.js.
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://api.dicebear.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: no-referrer
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()
