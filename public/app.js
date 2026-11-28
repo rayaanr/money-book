@@ -17,6 +17,7 @@ const ICON={trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2
   wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
   hand:'<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/>',
   layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
+  lock:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>'};
 const svg=n=>`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -82,10 +83,10 @@ $("#cfNo").onclick=()=>finish($("#dConfirm"),false);
 $("#cfYes").onclick=()=>finish($("#dConfirm"),true);
 $("#chX").onclick=()=>{const d=$("#dChoose"),under=d._under;finish(d,null);if(under)closeStack(under)};
 
-window.confirmSheet=({title,msg="",ok="Delete",icon="trash"})=>new Promise(res=>{
+window.confirmSheet=({title,msg="",ok="Delete",no="Cancel",icon="trash"})=>new Promise(res=>{
   const d=$("#dConfirm");if(d._res)d._res(false);d._res=v=>res(!!v);
-  $("#cfIc").innerHTML=svg(icon);$("#cfIc").classList.toggle("neutral",icon!=="trash");
-  $("#cfTitle").textContent=title;$("#cfMsg").textContent=msg;$("#cfMsg").hidden=!msg;$("#cfYes").textContent=ok;
+  $("#cfIc").innerHTML=svg(icon);$("#cfIc").classList.toggle("neutral",icon!=="trash"&&icon!=="lock");
+  $("#cfTitle").textContent=title;$("#cfMsg").textContent=msg;$("#cfMsg").hidden=!msg;$("#cfYes").textContent=ok;$("#cfNo").textContent=no;
   openSheet(d);
 });
 function chooseSheet(title,options){return new Promise(res=>{
@@ -221,6 +222,18 @@ function paintBooks(){
 }
 $("#bSet").addEventListener("click",paintBooks);
 const pageStatus=window.setStatus;
-window.setStatus=function(kind){pageStatus(kind);paintAccount()};
+window.setStatus=function(kind){const was=SYNC.state;pageStatus(kind);paintAccount();if(kind==="auth"&&was!=="auth")warnSignedOut()};
+// signed out: say so in a dialog the moment it's noticed, once per page load (the banner stays after you dismiss it).
+// If a sheet is open you're mid-edit, so it waits until that sheet closes.
+let warnedOut=false;
+function warnSignedOut(){
+  if(warnedOut||SYNC.mode!=="cloud")return;
+  if(document.querySelector("dialog[open]")){document.addEventListener("close",function again(){
+    if(document.querySelector("dialog[open]"))return;document.removeEventListener("close",again,true);if(SYNC.state==="auth")warnSignedOut()},true);return}
+  warnedOut=true;
+  confirmSheet({title:"You're signed out",icon:"lock",ok:"Sign in again",no:"Not now",
+    msg:"Changes you make now stay on this device only and won't reach your other devices until you sign in."})
+    .then(yes=>{if(yes){if(window.flushSave)flushSave();location.href=location.pathname+"?fresh="+Date.now()}});
+}
 paintAccount();
 })();
