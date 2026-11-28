@@ -10,7 +10,8 @@
 
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare-Workers-F38020?logo=cloudflare&logoColor=white)
 ![PWA](https://img.shields.io/badge/PWA-installable-5A0FC8?logo=pwa&logoColor=white)
-![No build step](https://img.shields.io/badge/build-none-555)
+![Vanilla JS](https://img.shields.io/badge/JavaScript-vanilla-F7DF1E?logo=javascript&logoColor=black)
+[![Release](https://img.shields.io/github/v/release/rayaanr/money-book?color=2ea44f)](https://github.com/rayaanr/money-book/releases/latest)
 
 </div>
 
