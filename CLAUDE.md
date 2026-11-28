@@ -25,13 +25,16 @@ npx wrangler deploy     # deploy by hand (Worker name "loan-book"); normally a p
 - KV binding `LOANS` stores:
   - loans at `book:<email>`
   - salary at `salary:<email>`, selected with `?book=salary`
-- Saves use optimistic versioning. A `PUT` carries `{baseVersion, data}`; if another device saved first, the Worker answers 409 with the stored copy. The client then merges by object id (its own copy wins) and retries.
+- Version history: the first `PUT` in each hour stores the record it replaces at `hist:<key>:<time>` for 30 days; `GET /api/history` lists them and `?id=` returns one.
+- Saves use optimistic versioning. A `PUT` carries `{baseVersion, data}`; if another device saved first, the Worker answers 409 with the stored copy. The client then merges by object id (its own copy wins, tombstones drop deleted items) and retries.
 
 **Three scripts per page, in this order. Order matters.**
 1. **`public/core.js`** holds what both pages share:
-   - helpers: `$`, `el`, icons
+   - helpers: `$`, `el`, the one Lucide icon set (`ICONS`, `svgIcon`), `avatarUrl`, `signInAgain`
+   - `STORES`: each book's device storage key and API address (the only place they're written)
    - sheets (`openSheet`/`closeSheet`), `toast`, theme
-   - cloud sync: `SYNC`, `persist`, `push`, `pull`, `setStatus`
+   - cloud sync: `SYNC`, `persist`, `push`, `pull`, `setStatus`, all calls through `api()`
+   - deletions: `persist()` records removed ids as tombstones (`TOMB`, synced as `_deleted`); `combine()` merges your account's copy with this device's so deleted items stay deleted
    - device saving deferred to idle time (`saveSoon`/`flushSave`)
    - `startBook()`, sign-out, app install
 
@@ -42,7 +45,7 @@ npx wrangler deploy     # deploy by hand (Worker name "loan-book"); normally a p
    - the Export/Import backup flow, which can read or write the *other* page's data
    - stacked sheets with a back button
    - prerendering the other tab, and reloading once when a new app version arrives
-   - the account card
+   - the account card, and Earlier versions (`/api/history`)
 
    It wraps `window.openSheet` and `window.setStatus`. So shared functions in `core.js` must stay global `function` declarations (not `const`), and internal calls must use the bare global name, or the wrapping stops working.
 

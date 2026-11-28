@@ -2,25 +2,15 @@
 // Loaded after each page's own script, so it uses that page's $, el, openSheet, closeSheet, toast,
 // snapshot, loadData, persist, render, SYNC and setStatus.
 (function(){
-const BOOK=document.documentElement.dataset.book; // "salary" or "loans"
 const pl=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
 const BOOKS={
-  salary:{key:"salary-book-v1",api:"/api/data?book=salary",label:"salary",app:"salary-book",version:1,
+  salary:{...STORES.salary,label:"salary",app:"salary-book",version:1,
     ok:d=>!!d&&typeof d.sources==="object"&&typeof d.entries==="object",size:d=>pl(Object.keys(d.entries).length,"payment")},
-  loans:{key:"loan-book-v1",api:"/api/data",label:"loans",app:"loan-book",version:2,
+  loans:{...STORES.loans,label:"loans",app:"loan-book",version:2,
     ok:d=>!!d&&typeof d.loans==="object"&&typeof d.payments==="object",size:d=>pl(Object.keys(d.loans).length,"loan")}
 };
 
-/* Lucide icons (ISC licence) used by the shared sheets */
-const ICON={trash:'<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/><line x1="10" x2="10" y1="11" y2="17"/><line x1="14" x2="14" y1="11" y2="17"/>',
-  upload:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/>',
-  wallet:'<path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/>',
-  hand:'<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/>',
-  layers:'<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
-  lock:'<rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
-  clock:'<circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/>',
-  x:'<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',chev:'<path d="m9 18 6-6-6-6"/>',back:'<path d="m15 18-6-6 6-6"/>'};
-const svg=n=>`<svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide" aria-hidden="true">${ICON[n]}</svg>`;
+const svg=n=>svgIcon(n).outerHTML; // same Lucide set as the pages (core.js ICONS)
 
 document.body.insertAdjacentHTML("beforeend",`
 <dialog id="dConfirm" class="small"><div class="sheet">
@@ -42,7 +32,7 @@ window.openSheet=function(d){
 };
 function closeStack(d){const all=[];for(let x=d;x&&x.open;x=x._under)all.push(x);all.forEach(x=>closeSheet(x))}
 for(const sh of document.querySelectorAll("dialog .sh")){
-  const b=el("button",{type:"button",class:"x back","aria-label":"Back"});b.innerHTML=svg("back");
+  const b=el("button",{type:"button",class:"x back","aria-label":"Back"});b.innerHTML=svg("chevron-left");
   b.onclick=()=>closeSheet(sh.closest("dialog"));sh.prepend(b);
 }
 document.querySelectorAll("dialog [data-close]").forEach(b=>b.onclick=()=>closeStack(b.closest("dialog")));
@@ -84,28 +74,28 @@ $("#cfNo").onclick=()=>finish($("#dConfirm"),false);
 $("#cfYes").onclick=()=>finish($("#dConfirm"),true);
 $("#chX").onclick=()=>{const d=$("#dChoose"),under=d._under;finish(d,null);if(under)closeStack(under)};
 
-window.confirmSheet=({title,msg="",ok="Delete",no="Cancel",icon="trash"})=>new Promise(res=>{
+window.confirmSheet=({title,msg="",ok="Delete",no="Cancel",icon="trash-2"})=>new Promise(res=>{
   const d=$("#dConfirm");if(d._res)d._res(false);d._res=v=>res(!!v);
-  $("#cfIc").innerHTML=svg(icon);$("#cfIc").classList.toggle("neutral",icon!=="trash"&&icon!=="lock");
+  $("#cfIc").innerHTML=svg(icon);$("#cfIc").classList.toggle("neutral",icon!=="trash-2"&&icon!=="lock");
   $("#cfTitle").textContent=title;$("#cfMsg").textContent=msg;$("#cfMsg").hidden=!msg;$("#cfYes").textContent=ok;$("#cfNo").textContent=no;
   openSheet(d);
 });
 function chooseSheet(title,options){return new Promise(res=>{
   const d=$("#dChoose");if(d._res)d._res(null);d._res=res;$("#chTitle").textContent=title;
   $("#chList").replaceChildren(...options.map(o=>{const b=el("button",{class:"choice",type:"button",onclick:()=>finish(d,o.v)});
-    b.innerHTML=`<span class="aic">${svg(o.icon)}</span><span class="ch-t"><b></b><span></span></span>${svg("chev")}`;
+    b.innerHTML=`<span class="aic">${svg(o.icon)}</span><span class="ch-t"><b></b><span></span></span>${svg("chevron-right")}`;
     b.querySelector("b").textContent=o.label;b.querySelector(".ch-t span").textContent=o.sub;return b}));
   openSheet(d);
 })}
 const KINDS=[{v:"salary",label:"Salary",sub:"Sources and payments",icon:"wallet"},
-  {v:"loans",label:"Loans",sub:"People, loans and repayments",icon:"hand"},
+  {v:"loans",label:"Loans",sub:"People, loans and repayments",icon:"hand-coins"},
   {v:"all",label:"Everything",sub:"Salary and loans in one file",icon:"layers"}];
 
 /* ---------- backups ---------- */
 async function readBook(b){
   if(b===BOOK)return snapshot();
-  if(SYNC.mode==="cloud"){try{const r=await fetch(BOOKS[b].api,{credentials:"same-origin",cache:"no-store",redirect:"manual"});
-    if(r.ok&&(r.headers.get("content-type")||"").includes("json")){const j=await r.json();if(j.data)return stripTomb(j.data)}}catch{}}
+  if(SYNC.mode==="cloud"){try{const r=await api("GET",null,BOOKS[b].api);
+    if(r.ok){const j=await r.json();if(j.data)return stripTomb(j.data)}}catch{}}
   try{return JSON.parse(localStorage.getItem(BOOKS[b].key))}catch{return null}
 }
 // replace the other page's data: in your account when online, and in this device's copy so that page opens with it
@@ -113,8 +103,8 @@ async function writeBook(b,data){
   const keep=meta=>{try{localStorage.setItem(BOOKS[b].key,JSON.stringify(data));localStorage.setItem(BOOKS[b].key+"-sync",JSON.stringify(meta))}catch{}};
   if(SYNC.mode==="cloud"){
     try{for(let i=0;i<2;i++){
-      const g=await fetch(BOOKS[b].api,{credentials:"same-origin",cache:"no-store"}),cur=await g.json();
-      const r=await fetch(BOOKS[b].api,{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({baseVersion:cur.version||0,data})});
+      const cur=await (await api("GET",null,BOOKS[b].api)).json();
+      const r=await api("PUT",{baseVersion:cur.version||0,data},BOOKS[b].api);
       if(r.ok){keep({version:(await r.json()).version,dirty:false});return true}
       if(r.status!==409)break;
     }}catch{}
@@ -200,8 +190,7 @@ const histUrl=id=>HIST_API+(HIST_API.includes("?")?"&":"?")+"id="+encodeURICompo
 const NOUN={people:["person","people"],loans:["loan","loans"],payments:["payment","payments"],sources:["source","sources"],entries:["payment","payments"]};
 const countLine=c=>Object.entries(c||{}).map(([k,n])=>`${n} ${(NOUN[k]||[k,k])[n===1?0:1]}`).join(" · ")||"Empty";
 const whenLine=iso=>{const d=new Date(iso);return isNaN(d)?iso:d.toLocaleString("en-GB",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"})};
-async function getJson(u){const r=await fetch(u,{credentials:"same-origin",cache:"no-store",redirect:"manual"});
-  if(!r.ok||!(r.headers.get("content-type")||"").includes("json"))throw new Error(String(r.status));return r.json()}
+async function getJson(u){const r=await api("GET",null,u);if(!r.ok)throw new Error(String(r.status));return r.json()}
 {const hb=el("button",{class:"btn",id:"bHistory",type:"button"});hb.innerHTML=svg("clock")+"Earlier versions";$("#bImport").after(hb);
 hb.onclick=async()=>{
   let list;try{list=(await getJson(HIST_API)).versions||[]}catch{return toast("Couldn't load earlier versions. Check you're online and signed in.")}
@@ -225,7 +214,7 @@ function paintAccount(){
   const signedIn=e&&SYNC.mode==="cloud"&&SYNC.state!=="auth";
   const seed=signedIn?emailSeed(e):null;
   if(signedIn&&!seeds.has(e))hashEmail(e).then(paintAccount);
-  const src=seed?`https://api.dicebear.com/9.x/micah/svg?seed=${seed}&backgroundColor=ffdfbf,ffd5dc,d1d4f9,c0aede,b6e3f4,c8f0d8,fbe7a8&radius=50`:"";
+  const src=seed?avatarUrl(seed):"";
   for(const box of[$("#acctAv"),$("#hdrAv")]){
     if(!box||(src&&box.dataset.src===src))continue;
     box.dataset.src=src;box.classList.remove("has-img");box.textContent=letter;
@@ -247,12 +236,12 @@ function paintBooks(){
   const read=b=>{if(b===BOOK)return snapshot();try{return JSON.parse(localStorage.getItem(BOOKS[b].key))||null}catch{return null}};
   const n=o=>Object.keys(o||{}).length,sal=read("salary"),lo=read("loans");
   const tile=(b,icon,title,line)=>{const t=el("a",{class:"pbook",href:b==="salary"?"/":"/loans"});
-    t.innerHTML=`<span class="aic">${svg(icon)}</span><span class="pb-t"><b></b><span></span></span>${svg("chev")}`;
+    t.innerHTML=`<span class="aic">${svg(icon)}</span><span class="pb-t"><b></b><span></span></span>${svg("chevron-right")}`;
     t.querySelector("b").textContent=title;t.querySelector(".pb-t span").textContent=line;
     if(b===BOOK)t.onclick=e=>{e.preventDefault();closeSheet($("#dSet"))};return t};
   $("#profBooks").replaceChildren(
     tile("salary","wallet","Salary",sal?`${pl(n(sal.entries),"payment")} · ${pl(n(sal.sources),"source")}`:"Nothing yet"),
-    tile("loans","hand","Loans",lo?`${pl(n(lo.loans),"loan")} · ${pl(n(lo.people),"person").replace("persons","people")}`:"Nothing yet"));
+    tile("loans","hand-coins","Loans",lo?`${pl(n(lo.loans),"loan")} · ${pl(n(lo.people),"person").replace("persons","people")}`:"Nothing yet"));
 }
 $("#bSet").addEventListener("click",paintBooks);
 const pageStatus=window.setStatus;
@@ -267,7 +256,7 @@ function warnSignedOut(){
   warnedOut=true;
   confirmSheet({title:"You're signed out",icon:"lock",ok:"Sign in again",no:"Not now",
     msg:"Changes you make now stay on this device only and won't reach your other devices until you sign in."})
-    .then(yes=>{if(yes){if(window.flushSave)flushSave();location.href=location.pathname+"?fresh="+Date.now()}});
+    .then(yes=>{if(yes)signInAgain()});
 }
 paintAccount();
 })();

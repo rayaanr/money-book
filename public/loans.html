@@ -154,11 +154,10 @@ const fmt=(c,n)=>sym(c)+num(n);
 const PAL=[["#FBE7D9","#C25A16"],["#DDF4E4","#1E7A45"],["#E3ECFB","#2F5BB8"],["#F3E3FA","#8B3FB0"],["#FBF0D2","#9A6B00"],["#DDF3F0","#1B7F70"],["#FCE6E4","#B4342E"],["#ECECEA","#4A4A50"]];
 const pal=n=>{let h=0;for(const c of key(n))h=(h*31+c.charCodeAt(0))>>>0;return PAL[h%PAL.length]};
 const initials=n=>n.trim().split(/\s+/).slice(0,2).map(w=>w[0]).join("").toUpperCase();
-const AVBG=["ffdfbf","ffd5dc","d1d4f9","c0aede","b6e3f4","c8f0d8","fbe7a8"];
 const avLoaded=new Set();
 function avatar(name,seed,size){
   const[bg,fg]=pal(name);const box=el("div",{class:"av",style:`background:${bg};color:${fg}`+(size?`;width:${size}px;height:${size}px;font-size:${Math.round(size*.36)}px`:"")});
-  const src=`https://api.dicebear.com/9.x/micah/svg?seed=${encodeURIComponent(seed||name)}&backgroundColor=${AVBG.join(",")}&radius=50`;
+  const src=avatarUrl(seed||name);
   const img=new Image();img.alt="";img.src=src;
   if(avLoaded.has(src))box.append(img);
   else{box.append(initials(name));img.decoding="async";img.onload=()=>{avLoaded.add(src);img.className="fade";box.replaceChildren(img)}}
@@ -471,7 +470,6 @@ $("#peDel").onclick=async()=>{
 ["#bPay","#bPay2"].forEach(s=>$(s).onclick=()=>openPay());
 $("#bPeople").onclick=openPeople;
 document.querySelectorAll("#segFilter button").forEach(b=>b.onclick=()=>{setFilter(b.dataset.f);render()});
-function segWire(id,fn){document.querySelectorAll(id+" button").forEach(b=>b.onclick=()=>{document.querySelectorAll(id+" button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));fn(b.dataset.v);render()})}
 $("#q").addEventListener("input",e=>{S.q=e.target.value;render()});
 
 /* ---------- backup: export / import live in app.js ---------- */
