@@ -47,11 +47,8 @@ Until both are set, the app opens but refuses to load or save data.
 
 ## Good to know
 
-> [!WARNING]
-> If the app says you're signed out, tap **Sign in again**, not **Sign out**. Signing out deletes the data stored on that device, including changes that haven't synced yet.
-
 - Pushes to `main` deploy automatically. Other branches get a preview link that uses separate, empty storage.
-- Back up your data from **Settings → Export backup**.
+- Your account keeps an hourly copy of each book for 30 days. Restore one from **Settings → Earlier versions**, or export a backup file from **Settings → Export**.
 
 ## Development
 

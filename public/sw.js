@@ -1,6 +1,6 @@
 // Money Book service worker: makes the app open offline.
 // Bump VERSION whenever you deploy a new index.html, loans.html, app.css, core.js or app.js so phones pick it up.
-const VERSION = "money-book-20261128185146";
+const VERSION = "money-book-20261128190450";
 const SHELL = [
   "/",
   "/index.html",

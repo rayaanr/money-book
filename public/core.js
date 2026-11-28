@@ -34,7 +34,38 @@ function saveSoon(){if(saveQueued)return;saveQueued=true;idle(()=>{if(saveQueued
 function flushSave(){if(saveQueued){saveQueued=false;saveLocal()}}
 addEventListener("pagehide",flushSave);
 document.addEventListener("visibilitychange",()=>{if(document.hidden)flushSave()});
-function persist(){if(window.dataChanged)dataChanged();saveSoon();SYNC.dirty=true;saveMeta();schedulePush()}
+function persist(){trackDeletes();if(window.dataChanged)dataChanged();saveSoon();SYNC.dirty=true;saveMeta();schedulePush()}
+
+/* ---------- deletions ---------- */
+// When two devices' copies are combined, an item deleted on one would come back from the other. So each deletion
+// is recorded as id → time (a "tombstone") and synced with the data under _deleted. Bringing an item back (undo)
+// records a negative time, so whichever happened last wins. Tombstones older than 180 days are dropped.
+// (KEY comes from the page's own script, which loads after this one, so it's only read once the page starts)
+const tombKey=()=>KEY+"-deleted";
+let TOMB={};
+function loadTomb(){try{TOMB=JSON.parse(localStorage.getItem(tombKey())||"{}")||{}}catch{TOMB={}}}
+let lastIds=null;
+function idsOf(snap){const m=new Set();for(const o of Object.values(snap||{}))if(o&&typeof o==="object")for(const id of Object.keys(o))m.add(id);return m}
+// call after loading data that didn't come from your own edits, so it isn't mistaken for deletions
+function resetIds(){lastIds=idsOf(snapshot())}
+function trackDeletes(){
+  const now=Date.now(),cur=idsOf(snapshot());
+  if(lastIds){for(const id of lastIds)if(!cur.has(id))TOMB[id]=now;
+    for(const id of cur)if(!lastIds.has(id)&&TOMB[id]>0)TOMB[id]=-now}
+  lastIds=cur;saveTomb();
+}
+function saveTomb(){const old=Date.now()-180*864e5;for(const[id,t]of Object.entries(TOMB))if(Math.abs(t)<old)delete TOMB[id];
+  try{localStorage.setItem(tombKey(),JSON.stringify(TOMB))}catch{}}
+function mergeTomb(a,b){const out={...a};for(const[id,t]of Object.entries(b||{}))if(!(id in out)||Math.abs(t)>Math.abs(out[id]))out[id]=t;return out}
+const stripTomb=d=>{if(!d)return d;const{_deleted,...rest}=d;return rest};
+// drop deleted items from a copy; reports whether anything was dropped
+function applyTomb(snap){let dropped=false;const out={};
+  for(const[c,o]of Object.entries(snap||{})){if(!o||typeof o!=="object"){out[c]=o;continue}
+    out[c]={};for(const[id,v]of Object.entries(o)){if(TOMB[id]>0){dropped=true;continue}out[c][id]=v}}
+  return{data:out,dropped}}
+// combine your account's copy with this device's: deletions from either side stick, then this device's edits win
+function combine(remote){TOMB=mergeTomb(TOMB,remote&&remote._deleted);saveTomb();
+  const r=applyTomb(mergeSnap(stripTomb(remote),snapshot()));loadData(r.data);resetIds();return r}
 
 /* ---------- cloud sync (Cloudflare) ---------- */
 const API=BOOK==="salary"?"/api/data?book=salary":"/api/data";
@@ -102,8 +133,8 @@ async function push(){
   if(SYNC.busy){SYNC.again=true;return}
   SYNC.busy=true;setStatus("saving");
   try{
-    const r=await api("PUT",{baseVersion:SYNC.version,data:snapshot()});
-    if(r.status===409){const j=await r.json();loadData(mergeSnap(j.data,snapshot()));SYNC.version=j.version;saveLocal();saveMeta();render();SYNC.again=true}
+    const r=await api("PUT",{baseVersion:SYNC.version,data:{...snapshot(),_deleted:TOMB}});
+    if(r.status===409){const j=await r.json();combine(j.data);SYNC.version=j.version;saveLocal();saveMeta();render();SYNC.again=true}
     else if(!r.ok)throw{code:"error"};
     else{const j=await r.json();SYNC.version=j.version;SYNC.dirty=false;saveMeta();setStatus("synced")}
   }catch(e){handleErr(e)}
@@ -115,8 +146,10 @@ async function pull(){
     const r=await api("GET");const j=await r.json();SYNC.email=j.email||"";try{if(j.email)localStorage.setItem(EMAIL_KEY,j.email)}catch{}
     if(j.data&&!SYNC.dirty&&j.version===SYNC.version)return setStatus("synced");
     if(j.data){
-      if(SYNC.dirty){loadData(mergeSnap(j.data,snapshot()));SYNC.version=j.version;saveLocal();saveMeta();render();await push()}
-      else{loadData(j.data);SYNC.version=j.version;saveLocal();saveMeta();render();setStatus("synced")}
+      if(SYNC.dirty){combine(j.data);SYNC.version=j.version;saveLocal();saveMeta();render();await push()}
+      else{TOMB=mergeTomb(TOMB,j.data._deleted);saveTomb();const t=applyTomb(stripTomb(j.data));loadData(t.data);resetIds();SYNC.version=j.version;
+        // your account still had something this device knows was deleted: send the corrected copy back
+        if(t.dropped)SYNC.dirty=true;saveLocal();saveMeta();render();if(t.dropped)await push();else setStatus("synced")}
     }else{
       SYNC.version=j.version||0;
       if(Object.values(snapshot()).some(c=>Object.keys(c).length)){SYNC.dirty=true;saveMeta();await push()}else setStatus("synced");
@@ -170,11 +203,24 @@ $("#themeSeg").addEventListener("click",e=>{const b=e.target.closest("button");i
 function startBook(){
   let saved=null;try{saved=localStorage.getItem(KEY)}catch{}
   let data=null;try{data=saved&&JSON.parse(saved)}catch{}
-  loadData(data||SEED);loadMeta();
+  loadData(data||SEED);resetIds();loadTomb();loadMeta();
   if(location.protocol==="file:")SYNC.mode="local";
   icons();render();setStatus(SYNC.mode==="local"?"local":"loading");pull();
 }
-$("#bSignOut").addEventListener("click",()=>{try{for(const k of["salary-book-v1","salary-book-v1-sync","loan-book-v1","loan-book-v1-sync",EMAIL_KEY])localStorage.removeItem(k)}catch{}});
+// signing out clears this device's copy of both books, so first check nothing is waiting to upload
+const SIGNOUT_KEYS=["salary-book-v1","salary-book-v1-sync","salary-book-v1-deleted","loan-book-v1","loan-book-v1-sync","loan-book-v1-deleted",EMAIL_KEY];
+function unsyncedBooks(){const out=[];for(const b of["salary","loans"]){let d=false;
+  if(b===BOOK)d=SYNC.dirty;else try{d=!!JSON.parse(localStorage.getItem((b==="salary"?"salary-book-v1":"loan-book-v1")+"-sync")||"{}").dirty}catch{}
+  if(d)out.push(b)}return out}
+$("#bSignOut").addEventListener("click",e=>{
+  const a=e.currentTarget,clear=()=>{try{for(const k of SIGNOUT_KEYS)localStorage.removeItem(k)}catch{}};
+  const left=unsyncedBooks();
+  if(!left.length||!window.confirmSheet){clear();return}
+  e.preventDefault();
+  confirmSheet({title:"Sign out and lose changes?",icon:"trash",ok:"Sign out anyway",no:"Keep them",
+    msg:`Your ${left.join(" and ")} changes haven't reached your account yet. Signing out deletes them from this device.`})
+    .then(yes=>{if(yes){clear();location.href=a.href}});
+});
 
 /* ---------- PWA ---------- */
 if("serviceWorker" in navigator&&location.protocol!=="file:"){window.addEventListener("load",()=>navigator.serviceWorker.register("/sw.js").catch(()=>{}))}
